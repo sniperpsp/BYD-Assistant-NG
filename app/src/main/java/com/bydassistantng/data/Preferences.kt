@@ -59,6 +59,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val VEHICLE_CONTROL_ENABLED = booleanPreferencesKey("vehicle_control_enabled")
         val TRIGGER_KEY_CODE = intPreferencesKey("trigger_key_code")
         val BARGE_IN_ENABLED = booleanPreferencesKey("barge_in_enabled")
+        val WAKE_WORD_ENABLED = booleanPreferencesKey("wake_word_enabled")
         val ARABIC_DIALECT = stringPreferencesKey("arabic_dialect")
         val ASSISTANT_VOICE = stringPreferencesKey("assistant_voice")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey("web_search_enabled")
@@ -222,6 +223,13 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     /** Whether the user can talk over the assistant to interrupt it. On by default; off makes the mic
      * wait until the assistant has finished each reply. */
     val bargeInEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.BARGE_IN_ENABLED] ?: false }
+    /** Listening, offline, for the assistant's name ("Claudinho") to start a conversation without a press. On by default. */
+    val wakeWordEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.WAKE_WORD_ENABLED] ?: true }
+
+    suspend fun setWakeWordEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.WAKE_WORD_ENABLED] = enabled }
+    }
+
     suspend fun setBargeInEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.BARGE_IN_ENABLED] = enabled }
     }

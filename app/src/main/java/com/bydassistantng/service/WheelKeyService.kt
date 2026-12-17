@@ -49,6 +49,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
+private const val WAKE_WORD_CHECK_MS = 1_500L
 private const val TAG = "WheelKeyService"
 private const val RECORDED_AUDIO_MIME_TYPE = "audio/m4a"
 private const val CLASSIC_ANSWER_SHOWN_MS = 8_000L
@@ -120,6 +121,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        watchWakeWord()
         scope.launch { preferencesRepository.triggerKeyCode.collect { triggerKeyCode = it } }
         scope.launch { preferencesRepository.liveBroadcastEnabled.collect { liveSettingOn = it } }
         scope.launch { preferencesRepository.exteriorSpeakerEnabled.collect { exteriorSettingOn = it } }
@@ -186,6 +188,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     override fun onDestroy() {
         if (instance === this) instance = null
         keyCaptureListener = null
+        wakeWord.stop()
         liveBroadcast.stop()
         handler.removeCallbacksAndMessages(null)
         banner.release()
@@ -409,7 +412,43 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         }
     }
 
-    private fun startNewTurn() {
+    // ── Name ("Claudinho") ─────────────────────────────────────────────────────────────────────
+
+    private val wakeWord by lazy {
+        WakeWordListener(this) { command -> handler.post { onWakeWord(command) } }
+    }
+    @Volatile private var wakeWordOn = true
+
+    /**
+     * Keeps the name listener running whenever the assistant is idle: it gives the microphone back before a conversation,
+     * during a phone call and when the setting is off, and takes it again afterwards.
+     */
+    private fun watchWakeWord() {
+        scope.launch { preferencesRepository.wakeWordEnabled.collect { wakeWordOn = it } }
+        scope.launch(Dispatchers.Default) {
+            while (isActive) {
+                val listen = wakeWordOn && !busy && hasMicPermission() && wakeWord.micFree() &&
+                    preferencesRepository.onboardingCompleted.first()
+                if (listen && !wakeWord.isListening) wakeWord.start()
+                if (!listen && wakeWord.isListening) wakeWord.stop()
+                delay(WAKE_WORD_CHECK_MS)
+            }
+        }
+    }
+
+    /** The name was heard: with words after it they are the request; alone, the assistant listens as after a press. */
+    private fun onWakeWord(command: String) {
+        if (busy) return
+        val opening = command.takeIf { it.isNotBlank() }?.let {
+            "Pedido falado agora pelo motorista, transcrito por um reconhecedor offline que erra palavras (interprete pelo " +
+                "sentido, por exemplo \"abril youtube\" é \"abre o YouTube\"): \"$it\". Atenda o pedido direto, sem cumprimentar."
+        }
+        startNewTurn(opening)
+    }
+
+    private fun startNewTurn(opening: String? = null) {
+        // The name listener holds the microphone; the conversation needs it.
+        wakeWord.stop()
         // A service can't show a runtime-permission dialog, so if the grant has lapsed (a one-time
         // "Only this time" grant auto-revokes — seen on a head unit) the only thing that can
         // fix it is the app's own screen. Say so and try to open it, rather than failing with a
@@ -435,7 +474,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
                 return@launch
             }
 
-            val liveStarted = liveConversationController.start { status -> handleStatus(status) }
+            val liveStarted = liveConversationController.start(opening) { status -> handleStatus(status) }
             if (liveStarted) {
                 // The Live controller plays the listening tone itself (and the others).
                 banner.show(BannerMode.LISTENING)

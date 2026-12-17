@@ -1,0 +1,142 @@
+package com.bydassistantng.service
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import com.bydassistantng.util.AppLogger
+import org.json.JSONObject
+import org.vosk.Model
+import org.vosk.Recognizer
+import java.io.File
+
+private const val TAG = "WakeWord"
+private const val SAMPLE_RATE = 16_000
+private const val MODEL_ASSET = "model-pt"
+private const val MODEL_VERSION = "vosk-model-small-pt-0.3"
+
+/** How long after the name the rest of the sentence is waited for ("Claudinho, abre o YouTube"). */
+private const val COMMAND_WAIT_MS = 4_000L
+
+/**
+ * Listens, offline, for the assistant's name ("Claudinho") and hands over what was said after it. Vosk's small Portuguese
+ * model transcribes freely and the name is matched as a whole word: tested with three voices it caught the name and never
+ * took "Cláudio" or "Cláudia" for it. A one-syllable name ("BID") was not usable: the model hears it as "de".
+ *
+ * The microphone is held only while nothing else needs it: [stop] releases it before a conversation, and the caller
+ * does not start it during a phone call (see [micFree]). Only the name and the words after it leave this class; the
+ * audio is never stored.
+ */
+class WakeWordListener(private val context: Context, private val onWake: (command: String) -> Unit) {
+    @Volatile private var thread: Thread? = null
+    @Volatile private var running = false
+    private var model: Model? = null
+
+    val isListening: Boolean get() = running
+
+    /** No phone call or VoIP call is using the audio. */
+    fun micFree(): Boolean = context.getSystemService(AudioManager::class.java).mode == AudioManager.MODE_NORMAL
+
+    @SuppressLint("MissingPermission") // The service checks the microphone permission before starting it.
+    fun start() {
+        if (running) return
+        running = true
+        thread = Thread({ loop() }, "wake-word").apply { isDaemon = true; start() }
+    }
+
+    fun stop() {
+        running = false
+        thread?.interrupt()
+        thread = null
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun loop() {
+        val recognizerModel = runCatching { loadModel() }.getOrElse {
+            AppLogger.logError(TAG, "Could not load the speech model", it)
+            running = false
+            return
+        }
+        val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        // The source the conversation already uses successfully on this head unit.
+        val record = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, SAMPLE_RATE))
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            AppLogger.log(TAG, "Microphone not available for the name")
+            record.release()
+            running = false
+            return
+        }
+        val recognizer = Recognizer(recognizerModel, SAMPLE_RATE.toFloat())
+        val buffer = ShortArray(SAMPLE_RATE / 10)
+        var heardAt = 0L
+        try {
+            record.startRecording()
+            AppLogger.log(TAG, "Listening for the name")
+            while (running) {
+                val n = record.read(buffer, 0, buffer.size)
+                if (n <= 0) continue
+                val final = recognizer.acceptWaveForm(buffer, n)
+                val text = JSONObject(if (final) recognizer.result else recognizer.partialResult)
+                    .optString(if (final) "text" else "partial")
+                if (heardAt == 0L && WakeWords.contains(text)) heardAt = System.currentTimeMillis()
+                // The command is the end of the sentence the name started; it is taken when the sentence ends, or after a
+                // few seconds of talking on.
+                if (heardAt != 0L && (final || System.currentTimeMillis() - heardAt > COMMAND_WAIT_MS)) {
+                    val sentence = if (final) text else JSONObject(recognizer.finalResult).optString("text")
+                    val command = WakeWords.after(sentence)
+                    AppLogger.log(TAG, "Heard the name" + if (command.isNotEmpty()) " with \"$command\"" else "")
+                    running = false
+                    onWake(command)
+                    break
+                }
+            }
+        } catch (e: Exception) {
+            if (running) AppLogger.logError(TAG, "Listening for the name stopped", e)
+        } finally {
+            runCatching { record.stop() }
+            record.release()
+            recognizer.close()
+            running = false
+        }
+    }
+
+    /** The model ships in the APK's assets; it is copied out once (Vosk reads files) and kept for later starts. */
+    private fun loadModel(): Model {
+        model?.let { return it }
+        val dir = File(context.filesDir, MODEL_VERSION)
+        if (!File(dir, "done").exists()) {
+            dir.deleteRecursively()
+            copyAssets(MODEL_ASSET, dir)
+            File(dir, "done").writeText("ok")
+        }
+        return Model(dir.absolutePath).also { model = it }
+    }
+
+    private fun copyAssets(path: String, target: File) {
+        val children = context.assets.list(path).orEmpty()
+        if (children.isEmpty()) {
+            target.parentFile?.mkdirs()
+            context.assets.open(path).use { input -> target.outputStream().use { input.copyTo(it) } }
+            return
+        }
+        target.mkdirs()
+        children.forEach { copyAssets("$path/$it", File(target, it)) }
+    }
+}
+
+/** The assistant's name, as the speech model writes it. */
+object WakeWords {
+    val NAMES = listOf("claudinho")
+
+    fun contains(text: String): Boolean = text.split(' ').any { it in NAMES }
+
+    /** The words after the last time the name was said ("claudinho abre o youtube" -> "abre o youtube"). */
+    fun after(text: String): String {
+        val words = text.split(' ').filter { it.isNotBlank() }
+        val index = words.indexOfLast { it in NAMES }
+        return if (index < 0) "" else words.drop(index + 1).joinToString(" ")
+    }
+}

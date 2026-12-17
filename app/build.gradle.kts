@@ -188,6 +188,9 @@ androidComponents {
 
 dependencies {
     implementation(libs.dadb)
+    // Offline speech for the assistant's name ("Claudinho"); the Portuguese model is in assets/model-pt.
+    implementation("com.alphacephei:vosk-android:0.3.47@aar")
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)

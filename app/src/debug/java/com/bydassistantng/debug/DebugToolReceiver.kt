@@ -69,6 +69,7 @@ class DebugToolReceiver : BroadcastReceiver() {
                             )
                         }
                     }
+                    com.bydassistantng.apps.WebSearchTool.FUNCTION_NAME -> com.bydassistantng.apps.WebSearchTool.handle(app, call)
                     MediaControlTool.FUNCTION_NAME -> runBlocking { MediaControlTool.handle(app, call) }
                     OutsideTemperatureTool.FUNCTION_NAME -> {
                         val controller = EntryPointAccessors.fromApplication(app, VehicleReadEntryPoint::class.java).vehicleController()
