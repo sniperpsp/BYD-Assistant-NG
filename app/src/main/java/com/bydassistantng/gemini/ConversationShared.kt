@@ -351,6 +351,9 @@ fun voiceAssistantSystemPrompt(
         AssistantLanguage.INDONESIAN ->
             "Always reply in Indonesian. This is a firm rule: whatever language the user speaks, or seems to speak " +
                 "(English, Arabic, Russian, Polish, Malay, anything else), your reply is in Indonesian."
+        AssistantLanguage.PORTUGUESE ->
+            "Always reply in Brazilian Portuguese. This is a firm rule: whatever language the user speaks, or seems to speak " +
+                "(English, Arabic, Russian, Polish, Indonesian, Spanish, anything else), your reply is in Brazilian Portuguese."
     }
     val languageReminder = when (language) {
         AssistantLanguage.AUTO -> ""
@@ -369,6 +372,9 @@ fun voiceAssistantSystemPrompt(
         AssistantLanguage.INDONESIAN ->
             " Remember: every reply is in Indonesian, whatever language you think you heard. If you could not make out " +
                 "what was said, ask the user in Indonesian to say it again."
+        AssistantLanguage.PORTUGUESE ->
+            " Remember: every reply is in Brazilian Portuguese, whatever language you think you heard. If you could not make out " +
+                "what was said, ask the user in Portuguese to say it again."
     }
     // Only said when it can matter: an assistant fixed to English or Russian never speaks Arabic.
     val dialectInstruction = dialect.promptName
@@ -472,6 +478,8 @@ object ReplyLanguage {
             AssistantLanguage.POLISH -> arabic == 0 && cyrillic == 0
             // Indonesian is written in plain Latin letters, so, as with Polish, only another script rules it out.
             AssistantLanguage.INDONESIAN -> arabic == 0 && cyrillic == 0
+            // Portuguese is plain Latin letters like Polish: only another script rules it out.
+            AssistantLanguage.PORTUGUESE -> arabic == 0 && cyrillic == 0
         }
     }
 }

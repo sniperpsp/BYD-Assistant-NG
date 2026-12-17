@@ -44,6 +44,7 @@ object AutoReplyLanguage {
                 "pl" -> return AssistantLanguage.POLISH
                 // Android reports Indonesian as "in" (its legacy code); "id" is the current one.
                 "in", "id" -> return AssistantLanguage.INDONESIAN
+                "pt" -> return AssistantLanguage.PORTUGUESE
             }
         }
         return AssistantLanguage.ENGLISH

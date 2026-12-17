@@ -47,6 +47,7 @@ fun AppLanguageSelector(selected: AppLanguageChoice, onSelect: (AppLanguageChoic
                 AppLanguageChoice.RUSSIAN to stringResource(R.string.app_language_russian),
                 AppLanguageChoice.POLISH to stringResource(R.string.app_language_polish),
                 AppLanguageChoice.INDONESIAN to stringResource(R.string.app_language_indonesian),
+                AppLanguageChoice.PORTUGUESE to stringResource(R.string.app_language_portuguese),
             )
             options.forEachIndexed { index, (value, label) ->
                 SegmentedButton(
@@ -87,6 +88,7 @@ fun AssistantLanguage.label(): String = stringResource(
         AssistantLanguage.RUSSIAN -> R.string.language_russian
         AssistantLanguage.POLISH -> R.string.language_polish
         AssistantLanguage.INDONESIAN -> R.string.language_indonesian
+        AssistantLanguage.PORTUGUESE -> R.string.language_portuguese
     },
 )
 
