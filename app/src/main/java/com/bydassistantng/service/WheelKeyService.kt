@@ -175,7 +175,10 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             return onMicButtonKey(event)
         }
 
-        if (event.keyCode != triggerKeyCode) return false
+        // On this unit a short press of the mic button never reaches apps (the car's own assistant takes it), but a long press
+        // arrives as MIC_LONG_PRESS: with the default trigger the long press starts the assistant too.
+        val longPressFallback = triggerKeyCode == WheelKeys.MIC_SHORT_PRESS && event.keyCode == WheelKeys.MIC_LONG_PRESS
+        if (event.keyCode != triggerKeyCode && !longPressFallback) return false
         // Consumed on both down and up so nothing else reacts to half of the press; only the
         // initial down starts something (holding the button would otherwise auto-repeat).
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {

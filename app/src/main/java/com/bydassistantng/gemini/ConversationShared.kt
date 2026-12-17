@@ -5,6 +5,7 @@ import com.bydassistantng.R
 import com.bydassistantng.apps.AppLauncherTool
 import com.bydassistantng.apps.CloseAppTool
 import com.bydassistantng.apps.WebSearchTool
+import com.bydassistantng.vehicle.ScreenRotation
 import com.bydassistantng.audio.PlaySoundOutsideTool
 import com.bydassistantng.audio.SoundEffect
 import com.bydassistantng.audio.SpeakOutsideTool
@@ -231,6 +232,8 @@ object VehicleFunctionDispatcher {
             // same fact, the same "two layers, not one" posture VehicleSafety itself documents,
             // rather than a currently-reachable branch.
             val controller = when {
+                // Refused to apps as a direct call; the unit's own rotate-button broadcast does it (see ScreenRotation).
+                command.id == ScreenRotation.COMMAND_ID -> ScreenRotation(context)
                 // A plain Android call: no ADB link and no vehicle-control switch involved.
                 !command.needsCarLink -> InAppVehicleController(context)
                 vehicleControlEnabled -> reflectionController
@@ -436,6 +439,12 @@ fun voiceAssistantSystemPrompt(
             "that name when they are there, or in $it."
     }.orEmpty()
     // Opt-in: music with singing can reach the microphone, and the model takes sung words for someone speaking to it.
+    // The car is noisy: road, radio and passengers reach the microphone, and the transcript then shows fragments or other
+    // languages. Those are not requests.
+    val noiseInstruction = " Only clear speech in the user's language that is addressed to you is a request. Ignore " +
+        "fragments, isolated words, noise and speech in other languages (for example Chinese or English words heard by " +
+        "mistake): do not act on them, do not answer them and never end the conversation because of them; call " +
+        "end_conversation only when the user clearly says they are done."
     val musicInstruction = if (musicHint) {
         " Music may be playing in the car. Sung words and other music are not the driver speaking to you: ignore them, and " +
             "answer only when a person speaks to you."
@@ -448,7 +457,7 @@ fun voiceAssistantSystemPrompt(
         "control something in the car and a matching function is available, call that function instead " +
         "of describing the action in words. If no matching function is available, say plainly that you cannot do " +
         "that rather than pretending to have done it, and do not say that the system or the car does not allow it." +
-        "$searchInstruction$memoryInstruction$musicInstruction$switchedOffInstruction" +
+        "$searchInstruction$memoryInstruction$noiseInstruction$musicInstruction$switchedOffInstruction" +
         (
             if (conversation) {
                 " This is an ongoing conversation: after you answer, the user may keep talking, so answer " +
