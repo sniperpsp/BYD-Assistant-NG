@@ -221,7 +221,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
 
     /** Whether the user can talk over the assistant to interrupt it. On by default; off makes the mic
      * wait until the assistant has finished each reply. */
-    val bargeInEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.BARGE_IN_ENABLED] ?: true }
+    val bargeInEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.BARGE_IN_ENABLED] ?: false }
     suspend fun setBargeInEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.BARGE_IN_ENABLED] = enabled }
     }

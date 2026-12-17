@@ -68,6 +68,16 @@ object FirstResult {
     const val SPOTIFY = "com.spotify.music"
     const val YOUTUBE = "com.google.android.youtube"
 
+    /** YouTube and its patched builds (ReVanced, used where a Google account cannot be added): same screens, other package. */
+    private val YOUTUBE_PACKAGES = setOf(YOUTUBE, "app.revanced.android.youtube")
+
+    fun isYouTube(packageName: String): Boolean = packageName in YOUTUBE_PACKAGES
+
+    /** YouTube Music and its ReVanced build. It ignores a session's play-from-search, so its results are pressed like YouTube's. */
+    private val YT_MUSIC_PACKAGES = setOf("com.google.android.apps.youtube.music", "app.revanced.android.apps.youtube.music")
+
+    fun isYouTubeMusic(packageName: String): Boolean = packageName in YT_MUSIC_PACKAGES
+
     private const val SPOTIFY_ROW = ":id/row_root"
     private const val SPOTIFY_SONG_MENU = "More options for song"
 
@@ -77,18 +87,21 @@ object FirstResult {
      */
     fun forPackage(packageName: String, nodes: List<ScreenNode>, kind: MediaKind, query: String = ""): TapPoint? = when (packageName) {
         SPOTIFY -> spotify(nodes, kind)
-        YOUTUBE -> youtube(nodes, kind, query)
-        else -> null
+        else -> when {
+            isYouTube(packageName) -> youtube(nodes, packageName, query)
+            isYouTubeMusic(packageName) -> youtubeMusic(nodes, packageName, kind, query)
+            else -> null
+        }
     }
 
-    fun hasRule(packageName: String): Boolean = packageName == SPOTIFY || packageName == YOUTUBE
+    fun hasRule(packageName: String): Boolean = packageName == SPOTIFY || isYouTube(packageName) || isYouTubeMusic(packageName)
 
     /**
      * Whether finding the result needs the system's UI automation, which switches the accessibility services
      * off while it looks (so it must wait until no conversation is running). Spotify's rows are found from the
      * app's own view dump instead.
      */
-    fun needsUiAutomation(packageName: String): Boolean = packageName == YOUTUBE
+    fun needsUiAutomation(packageName: String): Boolean = isYouTube(packageName) || isYouTubeMusic(packageName)
 
     /**
      * Spotify from [ViewHierarchy] nodes. For a song, the first row that is a song (its "more options" button says
@@ -169,17 +182,50 @@ object FirstResult {
      * item describes itself that way for accessibility, after its title and details. The small "Play video" button
      * of the mini player (a video that was minimized earlier) has no title in front, and is not a result.
      */
-    private fun youtube(nodes: List<ScreenNode>, kind: MediaKind, query: String): TapPoint? {
+    private fun youtube(nodes: List<ScreenNode>, packageName: String, query: String): TapPoint? {
         if (query.isNotBlank()) {
-            val shown = nodes.firstOrNull { it.packageName == YOUTUBE && it.resourceId.endsWith("id/search_query") }?.text
+            val shown = nodes.firstOrNull { it.packageName == packageName && it.resourceId.endsWith("id/search_query") }?.text
             if (shown == null || !TextMatch.same(shown, query)) return null
         }
-        val items = nodes.filter { it.packageName == YOUTUBE && it.clickable && it.bottom - it.top >= YOUTUBE_MIN_RESULT_HEIGHT }
-        val video = items.firstOrNull { it.description.trimEnd().endsWith(" - play video", ignoreCase = true) }
-        val short = items.firstOrNull { it.description.trimEnd().endsWith(" - play Short", ignoreCase = true) }
+        val items = nodes.filter { it.packageName == packageName && it.clickable && it.bottom - it.top >= YOUTUBE_MIN_RESULT_HEIGHT }
+        // The end of each result's description, in English and in Portuguese (the car's language).
+        fun endsWithAny(text: String, endings: List<String>) = endings.any { text.trimEnd().endsWith(it, ignoreCase = true) }
+        val video = items.firstOrNull { endsWithAny(it.description, VIDEO_ENDINGS) }
+        val short = items.firstOrNull { endsWithAny(it.description, SHORT_ENDINGS) }
         val chosen = video ?: short ?: return null
         return TapPoint(chosen.centerX, chosen.centerY, chosen.description.substringBefore(',').take(80))
     }
 
+    /**
+     * YouTube Music's search page: for an artist, its "Shuffle" button; otherwise the first song row, found by the line
+     * under its title ("Música • Tocou 3 milhões vezes" / "Song • …"), with videos as the second choice. The title is
+     * the text just above that line, and is what gets pressed.
+     */
+    private fun youtubeMusic(nodes: List<ScreenNode>, packageName: String, kind: MediaKind, query: String): TapPoint? {
+        val mine = nodes.filter { it.packageName == packageName }
+        if (query.isNotBlank()) {
+            val shown = mine.firstOrNull { it.resourceId.endsWith("id/search_edit_text") }?.text
+            if (shown == null || !TextMatch.same(shown, query)) return null
+        }
+        if (kind == MediaKind.ARTIST) {
+            mine.firstOrNull { it.clickable && it.description.trim() in SHUFFLE_LABELS && it.right > it.left }
+                ?.let { return TapPoint(it.centerX, it.centerY, query) }
+        }
+        val texts = mine.filter { it.text.isNotBlank() && it.right > it.left && it.bottom > it.top }
+        fun firstOf(prefixes: List<String>): TapPoint? {
+            val index = texts.indexOfFirst { node -> prefixes.any { node.text.startsWith(it, ignoreCase = true) } }
+            if (index < 1) return null
+            val title = texts[index - 1]
+            return TapPoint(title.centerX, title.centerY, title.text.take(80))
+        }
+        return if (kind == MediaKind.VIDEO) firstOf(VIDEO_LINES) ?: firstOf(SONG_LINES) else firstOf(SONG_LINES) ?: firstOf(VIDEO_LINES)
+    }
+
+    private val SHUFFLE_LABELS = setOf("Aleatório", "Shuffle")
+    private val SONG_LINES = listOf("Música •", "Song •")
+    private val VIDEO_LINES = listOf("Vídeo •", "Video •")
+
     private const val YOUTUBE_MIN_RESULT_HEIGHT = 100
+    private val VIDEO_ENDINGS = listOf(" - play video", " - assistir o vídeo", " - assistir ao vídeo")
+    private val SHORT_ENDINGS = listOf(" - play Short", " - assistir o Short", " - assistir ao Short")
 }

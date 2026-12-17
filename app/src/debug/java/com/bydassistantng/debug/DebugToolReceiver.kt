@@ -69,7 +69,7 @@ class DebugToolReceiver : BroadcastReceiver() {
                             )
                         }
                     }
-                    MediaControlTool.FUNCTION_NAME -> MediaControlTool.handle(app, call)
+                    MediaControlTool.FUNCTION_NAME -> runBlocking { MediaControlTool.handle(app, call) }
                     OutsideTemperatureTool.FUNCTION_NAME -> {
                         val controller = EntryPointAccessors.fromApplication(app, VehicleReadEntryPoint::class.java).vehicleController()
                         when (val answer = runBlocking { controller.query(VehicleQuery.OUTSIDE_TEMPERATURE) }) {

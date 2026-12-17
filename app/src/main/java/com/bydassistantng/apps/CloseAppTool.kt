@@ -38,7 +38,8 @@ object CloseAppTool {
             "Spotify\", \"shut the camera app\". The app stops completely and whatever it was playing ends. Only for " +
             "apps: not for the car's windows, doors, sunroof or boot, and not for taking an app off the instrument " +
             "cluster (use cluster_screen for that). If the app is not found, the result lists the installed apps: " +
-            "pick the closest and call this again.",
+            "pick the closest and call this again. To close every open app at once (\"close everything\", \"close all " +
+            "the apps\"), pass name \"all\".",
         parameters = GeminiSchema(
             type = "OBJECT",
             properties = mapOf(
@@ -75,6 +76,7 @@ object CloseAppTool {
     ): JsonObject {
         val name = (call.args["name"] as? JsonPrimitive)?.content?.trim().orEmpty().take(MAX_NAME_LENGTH)
         if (name.isEmpty()) return error("No app name was given")
+        if (name.lowercase() in ALL_WORDS) return closeAll(context, onClosing)
 
         val installed = AppLauncherTool.installedApps(context)
         return when (val match = AppMatcher.find(name, installed)) {
@@ -126,6 +128,35 @@ object CloseAppTool {
             runCatching { adb.close() }
         }
     }
+
+    /** "Close everything": every app the user installed that is running is stopped (never the car's own), then the home screen. */
+    private suspend fun closeAll(context: Context, onClosing: suspend (String) -> Unit): JsonObject = withContext(Dispatchers.IO) {
+        val closable = AppLauncherTool.installedApps(context).filter { app ->
+            val flags = runCatching { context.packageManager.getApplicationInfo(app.packageName, 0).flags }.getOrDefault(ApplicationInfo.FLAG_SYSTEM)
+            mayClose(app.packageName, context.packageName, isUserApp(flags))
+        }.distinctBy { it.packageName }
+        onClosing(AppLanguage.string(context, R.string.banner_closing_app, "…"))
+        val adb = AdbHelper.connect(context, CONNECT_TIMEOUT_MS)
+            ?: return@withContext error("Closing apps needs the car's ADB debugging, which could not be reached.")
+        try {
+            val running = adb.shell("ps -A -o NAME").output.lines().map { it.trim().substringBefore(':') }.toSet()
+            val open = closable.filter { it.packageName in running }
+            open.forEach { adb.shell("am force-stop ${it.packageName}") }
+            adb.shell("input keyevent KEYCODE_HOME")
+            AppLogger.log(TAG, "Closed all: ${open.joinToString { it.packageName }.ifEmpty { "nothing was open" }}")
+            buildJsonObject {
+                put("status", "ok")
+                put("note", if (open.isEmpty()) "No app was open." else "Closed ${open.size} app(s): ${open.joinToString { it.label }}.")
+            }
+        } catch (e: Throwable) {
+            AppLogger.logError(TAG, "Could not close all apps", e)
+            error("The apps could not be closed.")
+        } finally {
+            runCatching { adb.close() }
+        }
+    }
+
+    private val ALL_WORDS = setOf("all", "everything", "all apps", "tudo", "todos", "todos os apps")
 
     private fun error(message: String) = buildJsonObject {
         put("status", "error")
