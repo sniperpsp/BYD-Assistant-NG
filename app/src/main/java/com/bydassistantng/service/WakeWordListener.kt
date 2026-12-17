@@ -72,15 +72,27 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
         val recognizer = Recognizer(recognizerModel, SAMPLE_RATE.toFloat())
         val buffer = ShortArray(SAMPLE_RATE / 10)
         var heardAt = 0L
+        // Debug builds log, every 10 s, how loud the microphone was and what the model understood, to tune the name.
+        var peak = 0
+        var lastReport = System.currentTimeMillis()
         try {
             record.startRecording()
             AppLogger.log(TAG, "Listening for the name")
             while (running) {
                 val n = record.read(buffer, 0, buffer.size)
                 if (n <= 0) continue
+                if (com.bydassistantng.BuildConfig.DEBUG) {
+                    for (i in 0 until n) peak = maxOf(peak, kotlin.math.abs(buffer[i].toInt()))
+                    if (System.currentTimeMillis() - lastReport > 10_000) {
+                        AppLogger.log(TAG, "Mic peak in the last 10 s: $peak")
+                        peak = 0
+                        lastReport = System.currentTimeMillis()
+                    }
+                }
                 val final = recognizer.acceptWaveForm(buffer, n)
                 val text = JSONObject(if (final) recognizer.result else recognizer.partialResult)
                     .optString(if (final) "text" else "partial")
+                if (final && text.isNotBlank() && com.bydassistantng.BuildConfig.DEBUG) AppLogger.log(TAG, "Understood: \"$text\"")
                 if (heardAt == 0L && WakeWords.contains(text)) heardAt = System.currentTimeMillis()
                 // The command is the end of the sentence the name started; it is taken when the sentence ends, or after a
                 // few seconds of talking on.
