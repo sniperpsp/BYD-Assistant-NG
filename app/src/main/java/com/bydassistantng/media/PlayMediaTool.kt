@@ -177,8 +177,10 @@ object PlayMediaTool {
             }
             AppMatch.None -> buildJsonObject {
                 put("status", "error")
-                put("error", "\"${request.app}\" is not an installed app that can play from a search.")
-                put("apps_that_can_play", JsonArray(players.map { JsonPrimitive(it.label) }.distinct()))
+                put("error", "\"${request.app}\" cannot be asked to play directly. Do NOT switch to another app. If it is an " +
+                    "installed app (a streaming or video app such as Every Cine), open it with open_app, then use screen_control: " +
+                    "read, press its search, type \"${request.query}\" with enter, read the results and press the one asked for.")
+                put("apps_that_can_play_directly", JsonArray(players.map { JsonPrimitive(it.label) }.distinct()))
             }
         }
     }
