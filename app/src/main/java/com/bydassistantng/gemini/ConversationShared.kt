@@ -451,6 +451,12 @@ fun voiceAssistantSystemPrompt(
     // Opt-in: music with singing can reach the microphone, and the model takes sung words for someone speaking to it.
     // The car is noisy: road, radio and passengers reach the microphone, and the transcript then shows fragments or other
     // languages. Those are not requests.
+    /** Any app can be used through its screen: a request inside an app without a tool of its own goes to screen_control. */
+    val screenInstruction = " You can use ANY app on the screen like a person: for a request inside an app that no other " +
+        "tool covers (search in a streaming app, open an item, press a button, fill a field), call screen_control: read, " +
+        "then click/type/scroll step by step, reading again after each step, until it is done. Never switch to another app " +
+        "instead of doing it in the one the user named."
+
     val noiseInstruction = " Only clear speech in the user's language that is addressed to you is a request. Ignore " +
         "fragments, isolated words, noise and speech in other languages (for example Chinese or English words heard by " +
         "mistake): do not act on them, do not answer them and never end the conversation because of them; call " +
@@ -467,7 +473,7 @@ fun voiceAssistantSystemPrompt(
         "control something in the car and a matching function is available, call that function instead " +
         "of describing the action in words. If no matching function is available, say plainly that you cannot do " +
         "that rather than pretending to have done it, and do not say that the system or the car does not allow it." +
-        "$searchInstruction$memoryInstruction$noiseInstruction$musicInstruction$switchedOffInstruction" +
+        "$searchInstruction$memoryInstruction$noiseInstruction$screenInstruction$musicInstruction$switchedOffInstruction" +
         (
             if (conversation) {
                 " This is an ongoing conversation: after you answer, the user may keep talking, so answer " +
