@@ -13,6 +13,53 @@ through the exterior speaker or change the drive mode.
 
 > Began as a fork of [Assistant](https://github.com/kangrio/Assistant) by [@kangrio](https://github.com/kangrio) — thank you!
 
+## 🇧🇷 Versão em português do Brasil (este fork)
+
+Fork do [BYD Assistant NG](https://github.com/3freet/BYD-Assistant-NG), de [@3freet](https://github.com/3freet). O
+trabalho original é deles, e este fork só existiria com ele. A licença continua GPL-3.0. A branch `pt-br` tem as
+mudanças abaixo, testadas num BYD Dolphin Mini GS (DiLink 3.0, Android 10).
+
+**Idioma**
+- Interface, voz, respostas e instruções do Gemini em português do Brasil.
+
+**Chamar pelo nome, sem apertar botão**
+- Reconhecimento offline do nome com Vosk (modelo pequeno em português, no próprio app). Nada sai do carro até o nome
+  ser ouvido.
+- O nome é escolhido no onboarding e nas Configurações. Há nomes prontos (Claudinho, Bruno, Carlos, Pedro, Lucas,
+  Sofia, Helena, Max, Bia) e campo para digitar outro. Claudinho também atende por Cláudio e Claude.
+- Nome sozinho: ele toca o bipe e espera o pedido. Nome com pedido ("Claudinho, abre o Maps"): o áudio da frase vai
+  direto para o Gemini, que entende melhor que o reconhecedor offline.
+- Depois de responder ele para de ouvir. Só continua se a resposta terminar em pergunta ou disser que não entendeu.
+- Toque longo no botão de voz do volante também abre a conversa.
+- O microfone do nome usa a fonte VOICE_RECOGNITION, que não causa chiado no alto-falante.
+
+**Mídia**
+- YouTube e YouTube Music ReVanced/Morphe. Toca no app certo, e "YouTube Music" não abre mais o YouTube.
+- "Toca minhas favoritas no YouTube Music" abre as músicas curtidas e dá play. Com "aleatório", ativa o modo
+  aleatório.
+- Sem app dito, usa o app de música que está aberto em vez de escolher outro.
+
+**Tela e apps**
+- Girar a tela entre vertical e horizontal, pelo mesmo sinal do botão do volante. Repete se a central ignorar o
+  primeiro.
+- Dividir a tela entre dois apps, como o botão da BYD, e voltar para tela cheia.
+- Usar qualquer app pela voz: ler o que está na tela em lista numerada, "clica no segundo", digitar numa caixa de
+  busca, rolar e voltar. Exemplo: "pesquisa Dexter no Every Cine".
+- Pesquisar no Google ou abrir um site direto no navegador (Brave, Chrome, Firefox ou Edge, o primeiro instalado).
+- Fechar apps de verdade: encerra o processo e tira da lista de recentes. "Pode parar" não fecha nada; só fecha
+  tudo quando o pedido é explícito.
+
+**Carro**
+- Nível da bateria, autonomia e quilometragem pela voz, com estimativa de km por kWh e dica quando o consumo está
+  alto.
+
+**O que não funciona neste carro**
+- Vidros: a central aceita o comando e o vidro não se mexe.
+- Faróis, bancos e regeneração: bloqueados pela BYD para apps de terceiros.
+
+**Chave do Gemini**: não vem no código. Cada pessoa cria a sua em [Google AI Studio](https://aistudio.google.com/)
+e digita no onboarding do app.
+
 | English | العربية (right-to-left) |
 | --- | --- |
 | ![Home, English](docs/images/home-en.png) | ![Home, Arabic](docs/images/home-ar.png) |
