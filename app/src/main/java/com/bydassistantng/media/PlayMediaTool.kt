@@ -128,7 +128,8 @@ object PlayMediaTool {
             properties = mapOf(
                 "app" to GeminiSchema(
                     type = "STRING",
-                    description = "The app to play it in, e.g. \"Spotify\" or \"YouTube\".",
+                    description = "The app to play it in, e.g. \"Spotify\" or \"YouTube\". When the user names no app, use " +
+                        "the music app that is open or playing (or was used last in this conversation), never one they did not mention.",
                 ),
                 "query" to GeminiSchema(
                     type = "STRING",

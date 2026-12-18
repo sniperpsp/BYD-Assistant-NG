@@ -400,7 +400,13 @@ class LiveConversationController @Inject constructor(
      * until the reply is done (the greeting when the driver sits down); without one the user speaks first.
      *
      * A [speaker] given here is where this conversation is heard, in place of the one in the sound settings. */
-    suspend fun start(opening: String? = null, speaker: VoiceSpeaker? = null, onStatus: suspend (TurnStatus) -> Unit): Boolean {
+    suspend fun start(
+        opening: String? = null,
+        speaker: VoiceSpeaker? = null,
+        // What the driver already said (16 kHz mono PCM), sent before the live microphone: the request said with the name.
+        heardAudio: List<ByteArray>? = null,
+        onStatus: suspend (TurnStatus) -> Unit,
+    ): Boolean {
         // Before close(), which would otherwise start a press that is waiting for the conversation to end.
         PlaybackFollowUp.cancel()
         keepWarmJob?.cancel()
@@ -528,7 +534,18 @@ class LiveConversationController @Inject constructor(
         settleVolume(firstNoise)
         // Active before the greeting's words are sent, so that the reply to them is not taken for a late one.
         conversationActive = true
-        if (opening == null) openGate() else beginOpening(opening)
+        when {
+            opening != null -> beginOpening(opening)
+            heardAudio != null -> {
+                openGate()
+                heardAudio.forEach { liveClient.sendAudioChunk(it) }
+                chunksThisTurn += heardAudio.size
+                // The request is already in: the live microphone only has to hear it end.
+                endpointer.beginMidSpeech(bargeInDetector.ambient)
+                AppLogger.log(TAG, "Sent the ${heardAudio.size} chunks said with the name")
+            }
+            else -> openGate()
+        }
         if (player.voiceChannel.enabled && player.voiceChannel.adaptive) {
             player.cabinNoise = { cabinNoise.estimate() }
             cabinNoise.start()

@@ -17,6 +17,9 @@ private const val SAMPLE_RATE = 16_000
 private const val MODEL_ASSET = "model-pt"
 private const val MODEL_VERSION = "vosk-model-small-pt-0.3"
 
+/** At most this much of the sentence with the name is kept for the assistant (10 s of 16 kHz 16-bit audio). */
+private const val MAX_SENTENCE_BYTES = SAMPLE_RATE * 2 * 10
+
 /** How long after the name the rest of the sentence is waited for ("Claudinho, abre o YouTube"). */
 private const val COMMAND_WAIT_MS = 4_000L
 
@@ -29,7 +32,7 @@ private const val COMMAND_WAIT_MS = 4_000L
  * does not start it during a phone call (see [micFree]). Only the name and the words after it leave this class; the
  * audio is never stored.
  */
-class WakeWordListener(private val context: Context, private val onWake: (command: String) -> Unit) {
+class WakeWordListener(private val context: Context, private val onWake: (command: String, heard: List<ByteArray>) -> Unit) {
     @Volatile private var thread: Thread? = null
     @Volatile private var running = false
     private var model: Model? = null
@@ -73,6 +76,10 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
         val recognizer = Recognizer(recognizerModel, SAMPLE_RATE.toFloat())
         val buffer = ShortArray(SAMPLE_RATE / 10)
         var heardAt = 0L
+        // The audio of the sentence being said (since the last one ended): with a request after the name it goes to the
+        // assistant as speech, because this small model's transcript of it is often wrong ("abreu" for "abre o").
+        val sentence = ArrayDeque<ByteArray>()
+        var sentenceBytes = 0
         // Debug builds log, every 10 s, how loud the microphone was and what the model understood, to tune the name.
         var peak = 0
         var lastReport = System.currentTimeMillis()
@@ -82,6 +89,15 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
             while (running) {
                 val n = record.read(buffer, 0, buffer.size)
                 if (n <= 0) continue
+                ByteArray(n * 2).also { bytes ->
+                    for (i in 0 until n) {
+                        bytes[2 * i] = (buffer[i].toInt() and 0xFF).toByte()
+                        bytes[2 * i + 1] = (buffer[i].toInt() shr 8).toByte()
+                    }
+                    sentence.addLast(bytes)
+                    sentenceBytes += bytes.size
+                    while (sentenceBytes > MAX_SENTENCE_BYTES) sentenceBytes -= sentence.removeFirst().size
+                }
                 if (com.bydassistantng.BuildConfig.DEBUG) {
                     for (i in 0 until n) peak = maxOf(peak, kotlin.math.abs(buffer[i].toInt()))
                     if (System.currentTimeMillis() - lastReport > 10_000) {
@@ -98,12 +114,16 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
                 // The command is the end of the sentence the name started; it is taken when the sentence ends, or after a
                 // few seconds of talking on.
                 if (heardAt != 0L && (final || System.currentTimeMillis() - heardAt > COMMAND_WAIT_MS)) {
-                    val sentence = if (final) text else JSONObject(recognizer.finalResult).optString("text")
-                    val command = WakeWords.after(sentence)
+                    val said = if (final) text else JSONObject(recognizer.finalResult).optString("text")
+                    val command = WakeWords.after(said)
                     AppLogger.log(TAG, "Heard the name" + if (command.isNotEmpty()) " with \"$command\"" else "")
                     running = false
-                    onWake(command)
+                    onWake(command, sentence.toList())
                     break
+                }
+                if (final) {
+                    sentence.clear()
+                    sentenceBytes = 0
                 }
             }
         } catch (e: Exception) {

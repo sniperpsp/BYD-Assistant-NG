@@ -17,12 +17,16 @@ internal class ScreenRotation(private val context: Context) : VehicleController 
         VehicleSafety.assertDispatchAllowed(command)
         val wantVertical = value == VERTICAL
         if (isVertical() == wantVertical) return VehicleDispatchResult.Success("The screen is already ${name(wantVertical)}.")
-        context.sendBroadcast(Intent(ACTION))
-        AppLogger.log(TAG, "Asked the unit to turn the screen ${name(wantVertical)}")
-        // The motor takes a few seconds; the answer says whether it got there.
-        repeat(16) {
-            delay(500)
-            if (isVertical() == wantVertical) return VehicleDispatchResult.Success("The screen is now ${name(wantVertical)}.")
+        // The motor takes a few seconds; the answer says whether it got there. The unit ignores a press that comes too soon
+        // after the last turn, so a second one is sent if the first did nothing.
+        repeat(2) { attempt ->
+            if (attempt > 0 && isVertical() == wantVertical) return VehicleDispatchResult.Success("The screen is now ${name(wantVertical)}.")
+            context.sendBroadcast(Intent(ACTION))
+            AppLogger.log(TAG, "Asked the unit to turn the screen ${name(wantVertical)}" + if (attempt > 0) " (again)" else "")
+            repeat(16) {
+                delay(500)
+                if (isVertical() == wantVertical) return VehicleDispatchResult.Success("The screen is now ${name(wantVertical)}.")
+            }
         }
         return VehicleDispatchResult.Failure(VehicleDispatchError.UNKNOWN, "The screen did not turn (the car may need to be switched on).")
     }

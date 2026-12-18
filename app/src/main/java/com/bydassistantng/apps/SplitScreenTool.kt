@@ -78,12 +78,14 @@ object SplitScreenTool {
             if (off) return@withContext endSplit { adb.shell(it).output }
             fun component(pkg: String) = adb.shell("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg")
                 .output.lines().map { it.trim() }.lastOrNull { it.contains('/') }
-            // The app on the screen now fills the side that was not named.
-            val current = adb.shell("dumpsys activity activities | grep -m1 mResumedActivity").output
-                .substringAfter(" u0 ", "").substringBefore(' ').takeIf { it.contains('/') }
-            val leftComponent = left?.let { component(it.packageName) } ?: current
-            val rightComponent = right?.let { component(it.packageName) } ?: current
-            if (leftComponent == null || rightComponent == null || leftComponent == rightComponent) {
+            // The side that was not named gets the most recent other app (the one on the screen, unless it is the named one).
+            val named = (left ?: right)!!.packageName
+            val recent = Regex("""taskId=\d+: ([\w.]+)/""").findAll(adb.shell("am stack list").output).map { it.groupValues[1] }
+                .firstOrNull { it != named && it != context.packageName && !it.startsWith("com.android.") && !it.startsWith("com.byd.") }
+            val other = recent?.let { component(it) }
+            val leftComponent = left?.let { component(it.packageName) } ?: other
+            val rightComponent = right?.let { component(it.packageName) } ?: other
+            if (leftComponent == null || rightComponent == null || leftComponent.substringBefore('/') == rightComponent.substringBefore('/')) {
                 return@withContext error("Two different apps are needed to split the screen.")
             }
             adb.shell("am start -n $leftComponent")

@@ -418,7 +418,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     // ── Name ("Claudinho") ─────────────────────────────────────────────────────────────────────
 
     private val wakeWord by lazy {
-        WakeWordListener(this) { command -> handler.post { onWakeWord(command) } }
+        WakeWordListener(this) { command, heard -> handler.post { onWakeWord(command, heard) } }
     }
     @Volatile private var wakeWordOn = true
 
@@ -441,16 +441,16 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     }
 
     /** The name was heard: with words after it they are the request; alone, the assistant listens as after a press. */
-    private fun onWakeWord(command: String) {
+    /**
+     * The name was heard. With words after it, the audio of that sentence goes to the assistant as what the driver said
+     * (its own speech recognition is far better than the offline model's); the name alone opens listening, as a press does.
+     */
+    private fun onWakeWord(command: String, heard: List<ByteArray>) {
         if (busy) return
-        val opening = command.takeIf { it.isNotBlank() }?.let {
-            "Pedido falado agora pelo motorista, transcrito por um reconhecedor offline que erra palavras (interprete pelo " +
-                "sentido, por exemplo \"abril youtube\" é \"abre o YouTube\"): \"$it\". Atenda o pedido direto, sem cumprimentar."
-        }
-        startNewTurn(opening)
+        startNewTurn(heard = heard.takeIf { command.isNotBlank() })
     }
 
-    private fun startNewTurn(opening: String? = null) {
+    private fun startNewTurn(opening: String? = null, heard: List<ByteArray>? = null) {
         // The name listener holds the microphone; the conversation needs it.
         wakeWord.stop()
         // A service can't show a runtime-permission dialog, so if the grant has lapsed (a one-time
@@ -478,7 +478,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
                 return@launch
             }
 
-            val liveStarted = liveConversationController.start(opening) { status -> handleStatus(status) }
+            val liveStarted = liveConversationController.start(opening, heardAudio = heard) { status -> handleStatus(status) }
             if (liveStarted) {
                 // The Live controller plays the listening tone itself (and the others).
                 banner.show(BannerMode.LISTENING)
