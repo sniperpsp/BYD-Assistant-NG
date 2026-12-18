@@ -46,7 +46,10 @@ class AssistantApp : Application() {
         PlatformState.start(this)
         // Whatever started this process (the system binding the service, a boot broadcast, the user opening
         // the app), make sure the wheel button is actually live. Waits a few seconds, so off the main thread.
-        Thread { WheelKeys.ensureServiceRunning(this) }.start()
+        // atWake = true: on 2026-12-18 the car started the app without any boot broadcast, the nudge alone left the service stuck in
+        // "binding" and the name went unheard; the restart that frees it now runs on every start-up (it still skips when the app is
+        // on screen, ADB was refused, or it restarted less than 10 minutes ago).
+        Thread { WheelKeys.ensureServiceRunning(this, atWake = true) }.start()
         Thread { mediaSources.start() }.start()
         updateManager.start()
     }
