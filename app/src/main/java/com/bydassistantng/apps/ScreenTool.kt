@@ -4,7 +4,9 @@ import android.content.Context
 import com.bydassistantng.gemini.GeminiFunctionCall
 import com.bydassistantng.gemini.GeminiFunctionDeclaration
 import com.bydassistantng.gemini.GeminiSchema
-import com.bydassistantng.media.ScreenDump
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import com.bydassistantng.service.WheelKeyService
 import com.bydassistantng.media.ScreenNode
 import com.bydassistantng.util.AdbHelper
 import com.bydassistantng.util.AppLogger
@@ -20,7 +22,6 @@ import java.text.Normalizer
 
 private const val TAG = "ScreenTool"
 private const val CONNECT_TIMEOUT_MS = 8_000L
-private const val DUMP = "/data/local/tmp/bydng_screen.xml"
 
 /**
  * Sees and uses whatever app is on the screen, the way the driver would with a finger: read lists the things that can
@@ -73,6 +74,29 @@ object ScreenTool {
             .take(40)
     }
 
+    /** The elements of the window in front, as the accessibility service sees them (empty when it is not running). */
+    private fun windowNodes(): List<ScreenNode> {
+        val root = WheelKeyService.instance?.rootInActiveWindow ?: return emptyList()
+        val out = mutableListOf<ScreenNode>()
+        val rect = Rect()
+        fun walk(node: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 40 || out.size > 600) return
+            node.getBoundsInScreen(rect)
+            if (node.isVisibleToUser) out += ScreenNode(
+                packageName = node.packageName?.toString().orEmpty(),
+                resourceId = node.viewIdResourceName.orEmpty(),
+                text = node.text?.toString().orEmpty(),
+                description = node.contentDescription?.toString().orEmpty(),
+                clickable = node.isClickable,
+                left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom,
+                className = node.className?.toString().orEmpty(),
+            )
+            for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it, depth + 1) }
+        }
+        walk(root, 0)
+        return out
+    }
+
     /** Text `input text` can type: accents dropped, spaces as %s, nothing the shell would read. */
     fun typeable(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
@@ -84,7 +108,9 @@ object ScreenTool {
             ?: return@withContext buildJsonObject { put("status", "error"); put("error", "The car's ADB debugging could not be reached.") }
         try {
             fun sh(cmd: String) = adb.shell(cmd).output
-            fun read() = items(ScreenDump.parse(sh("uiautomator dump $DUMP >/dev/null 2>&1; cat $DUMP; rm -f $DUMP")))
+            // Read through this app's own accessibility service: `uiautomator dump` would switch that service off while
+            // it looks, and the service is what holds the conversation.
+            fun read() = items(windowNodes())
             fun tap(item: Item) = sh("input tap ${item.node.centerX} ${item.node.centerY}")
             fun pick(list: List<Item>): Item? = arg("n")?.toDoubleOrNull()?.toInt()?.let { list.getOrNull(it - 1) }
                 ?: arg("text")?.let { t -> list.firstOrNull { it.label.contains(t, ignoreCase = true) } }

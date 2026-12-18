@@ -16,7 +16,23 @@ internal class ScreenRotation(private val context: Context) : VehicleController 
     override suspend fun dispatch(command: VehicleCommand, value: Int): VehicleDispatchResult {
         VehicleSafety.assertDispatchAllowed(command)
         val wantVertical = value == VERTICAL
-        if (isVertical() == wantVertical) return VehicleDispatchResult.Success("The screen is already ${name(wantVertical)}.")
+        if (isVertical() == wantVertical) {
+            // The picture and the motor can get out of step (the display says vertical, the screen stands horizontal). A
+            // driver who asks again soon after hearing "already" is right: the turn is sent anyway.
+            val now = android.os.SystemClock.elapsedRealtime()
+            val insisted = lastAlready?.let { (vertical, at) -> vertical == wantVertical && now - at < INSIST_MS } == true
+            if (!insisted) {
+                lastAlready = wantVertical to now
+                return VehicleDispatchResult.Success(
+                    "The screen reports it is already ${name(wantVertical)}. If the user says it is not, they can ask once more and it will be turned anyway.",
+                )
+            }
+            lastAlready = null
+            context.sendBroadcast(Intent(ACTION))
+            AppLogger.log(TAG, "Turning the screen although it reports ${name(wantVertical)}: the driver asked again")
+            return VehicleDispatchResult.Success("Sent the turn anyway; the screen is moving.")
+        }
+        lastAlready = null
         // The motor takes a few seconds; the answer says whether it got there. The unit ignores a press that comes too soon
         // after the last turn, so a second one is sent if the first did nothing.
         repeat(2) { attempt ->
@@ -44,5 +60,8 @@ internal class ScreenRotation(private val context: Context) : VehicleController 
         const val ACTION = "byd.intent.action.DIRECT_ROTATION"
         private const val VERTICAL = 2
         private const val TAG = "ScreenRotation"
+        private const val INSIST_MS = 90_000L
+        /** The last "already" answer (orientation asked, when), to tell a driver who insists from a repeat. */
+        @Volatile private var lastAlready: Pair<Boolean, Long>? = null
     }
 }
