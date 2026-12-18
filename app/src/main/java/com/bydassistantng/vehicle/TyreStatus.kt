@@ -16,6 +16,8 @@ enum class VehicleQuery(val id: String) {
     OUTSIDE_TEMPERATURE("outside_temperature"),
     INSIDE_TEMPERATURE("inside_temperature"),
     AIR_QUALITY("air_quality"),
+    /** Battery, range and consumption, from the car's trip statistics (see [EnergyReading]). */
+    ENERGY("energy"),
     HEADREST_SOUND("headrest_sound"),
     DRIVER_PRESENCE("driver_presence"),
     /** Where the car is: the newest location Android recorded, read by the Car Link (see CarLinkLocation). */

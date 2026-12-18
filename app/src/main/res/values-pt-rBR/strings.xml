@@ -43,6 +43,7 @@
     <string name="banner_outside_temperature">Lendo a temperatura externa</string>
     <string name="banner_inside_temperature">Lendo a temperatura interna</string>
     <string name="banner_air_quality">Lendo a qualidade do ar</string>
+    <string name="banner_energy">Lendo a bateria</string>
     <string name="banner_volume">Lendo o volume</string>
     <string name="banner_passenger_open">Abrindo %1$s na tela do passageiro</string>
     <string name="banner_passenger_close">Fechando os apps na tela do passageiro</string>

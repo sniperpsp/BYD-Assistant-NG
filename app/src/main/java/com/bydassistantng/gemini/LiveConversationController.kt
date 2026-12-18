@@ -94,6 +94,9 @@ private const val MAX_LISTEN_MS = 20_000L
 // walking away (or just not having anything to say) doesn't leave the assistant listening forever.
 private const val NO_SPEECH_TIMEOUT_MS = 12_000L
 
+/** A reply that says the request was not understood: the driver is going to say it again. */
+private val DIDNT_UNDERSTAND = Regex("""(?i)n[ãa]o entendi|pode repetir|repita|didn'?t (catch|understand)|say (that|it) again""")
+
 // How long to wait for *any* server activity once the user has finished. Seen on a head unit: a
 // turn with no speech never gets a reply at all (not even a turn-complete), which left the UI on
 // "Thinking…" indefinitely. Re-armed on every event, so a long reply that's still streaming never
@@ -1533,9 +1536,11 @@ class LiveConversationController @Inject constructor(
                 // button opens the next one, so talk in the car is not taken for requests. A reply that asks something
                 // ("Como posso ajudar?", "Qual navegador?") keeps listening for the answer.
                 openingTurn = false
-                val asks = OpeningReply.asksSomething(transcript.toString())
+                // "Não entendi, pode repetir?" waits for the repeat even if the model also called end_conversation.
+                val said = transcript.toString()
+                val asks = OpeningReply.asksSomething(said) || DIDNT_UNDERSTAND.containsMatchIn(said)
                 AppLogger.log(TAG, if (asks) "The reply asks something — listening for the answer" else "The reply asks nothing — the conversation ends after it")
-                if (!asks) endAfterReply = true
+                endAfterReply = !asks
                 recordExchange()
                 turnCompleted = true
                 listenCapJob?.cancel()

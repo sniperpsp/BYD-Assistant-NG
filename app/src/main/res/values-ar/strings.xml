@@ -42,6 +42,7 @@
     <string name="banner_outside_temperature">جارٍ قراءة درجة الحرارة الخارجية</string>
     <string name="banner_inside_temperature">جارٍ قراءة درجة الحرارة الداخلية</string>
     <string name="banner_air_quality">جارٍ قراءة جودة الهواء</string>
+    <string name="banner_energy">جارٍ قراءة البطارية</string>
     <string name="banner_volume">جارٍ قراءة مستوى الصوت</string>
     <string name="banner_passenger_open">جارٍ فتح %1$s على شاشة الراكب</string>
     <string name="banner_passenger_close">جارٍ إغلاق التطبيقات على شاشة الراكب</string>

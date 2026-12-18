@@ -15,6 +15,7 @@ data class ScreenNode(
     val top: Int,
     val right: Int,
     val bottom: Int,
+    val className: String = "",
 ) {
     val centerX: Int get() = (left + right) / 2
     val centerY: Int get() = (top + bottom) / 2
@@ -50,6 +51,7 @@ object ScreenDump {
                     top = top.toInt(),
                     right = right.toInt(),
                     bottom = bottom.toInt(),
+                    className = element.getAttribute("class"),
                 )
             }
         } catch (_: Exception) {

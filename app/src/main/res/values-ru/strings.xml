@@ -42,6 +42,7 @@
     <string name="banner_outside_temperature">Считываю температуру снаружи</string>
     <string name="banner_inside_temperature">Считываю температуру в салоне</string>
     <string name="banner_air_quality">Считываю качество воздуха</string>
+    <string name="banner_energy">Считываю заряд батареи</string>
     <string name="banner_volume">Считываю громкость</string>
     <string name="banner_passenger_open">Открываю %1$s на экране пассажира</string>
     <string name="banner_passenger_close">Закрываю приложения на экране пассажира</string>

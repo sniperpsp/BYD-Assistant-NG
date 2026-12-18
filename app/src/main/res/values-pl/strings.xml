@@ -42,6 +42,7 @@
     <string name="banner_outside_temperature">Odczyt temperatury na zewnątrz</string>
     <string name="banner_inside_temperature">Odczyt temperatury w środku</string>
     <string name="banner_air_quality">Odczyt jakości powietrza</string>
+    <string name="banner_energy">Odczyt baterii</string>
     <string name="banner_volume">Odczyt głośności</string>
     <string name="banner_passenger_open">Otwieram na ekranie pasażera: %1$s</string>
     <string name="banner_passenger_close">Zamykam aplikacje na ekranie pasażera</string>

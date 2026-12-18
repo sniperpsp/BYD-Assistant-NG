@@ -91,6 +91,7 @@ fun assistantTools(
         add(CloseAppTool.declaration)
         add(WebSearchTool.declaration)
         add(SplitScreenTool.declaration)
+        add(com.bydassistantng.apps.ScreenTool.declaration)
         add(MediaControlTool.declaration)
         add(PlayMediaTool.declaration)
         add(VolumeTool.declaration)
@@ -169,6 +170,9 @@ object VehicleFunctionDispatcher {
                 context, functionCall, onDispatching,
                 closedElsewhere = { pkg -> ClusterScreenTool.closeIfOnCluster(reflectionController, pkg, cluster) },
             )
+        }
+        if (functionCall.name == com.bydassistantng.apps.ScreenTool.FUNCTION_NAME) {
+            return com.bydassistantng.apps.ScreenTool.handle(context, functionCall)
         }
         if (functionCall.name == SplitScreenTool.FUNCTION_NAME) {
             return SplitScreenTool.handle(context, functionCall)
@@ -278,6 +282,7 @@ object VehicleFunctionDispatcher {
             ReadCarTool.What.OUTSIDE_TEMPERATURE -> R.string.banner_outside_temperature
             ReadCarTool.What.INSIDE_TEMPERATURE -> R.string.banner_inside_temperature
             ReadCarTool.What.AIR_QUALITY -> R.string.banner_air_quality
+            ReadCarTool.What.ENERGY -> R.string.banner_energy
         }
         onDispatching(AppLanguage.string(context, banner))
         if (!vehicleControlEnabled) return SwitchedOffFeatures.toolAnswer(SwitchedOff(SwitchableFeature.VEHICLE_CONTROL, SettingsPaths.of(context, SwitchableFeature.VEHICLE_CONTROL)))

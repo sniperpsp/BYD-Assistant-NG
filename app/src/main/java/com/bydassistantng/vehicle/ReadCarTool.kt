@@ -19,6 +19,7 @@ object ReadCarTool {
         OUTSIDE_TEMPERATURE("outside_temperature", VehicleQuery.OUTSIDE_TEMPERATURE),
         INSIDE_TEMPERATURE("inside_temperature", VehicleQuery.INSIDE_TEMPERATURE),
         AIR_QUALITY("air_quality", VehicleQuery.AIR_QUALITY),
+        ENERGY("energy", VehicleQuery.ENERGY),
         ;
 
         companion object {
@@ -34,7 +35,12 @@ object ReadCarTool {
             "what=outside_temperature: the outside air temperature in degrees Celsius; use for how hot or cold it " +
             "is outside. what=inside_temperature: the air temperature inside the cabin in degrees Celsius, from the " +
             "climate system's inside sensor; use for how hot or cold it is inside the car. what=air_quality: the PM2.5 air quality inside the cabin and outside, with the car's own " +
-            "rating; use for questions about air quality, pollution or dust. Mention any warning plainly.",
+            "rating; use for questions about air quality, pollution or dust. Mention any warning plainly. " +
+            "what=energy: battery charge in %, the car's electric range estimate in km and the odometer; use for the " +
+            "battery, how far the car can still go, consumption or efficiency. The car does not report consumption " +
+            "directly: estimate km per kWh as range / (battery% / 100 x 38), the usable kWh of this BYD Dolphin Mini; " +
+            "about 6 km/kWh or less is high consumption, so add a short friendly tip (smoother acceleration, less AC, " +
+            "use regeneration); 8 or more is good, say so.",
         parameters = GeminiSchema(
             type = "OBJECT",
             properties = mapOf(
@@ -58,6 +64,7 @@ object ReadCarTool {
             What.OUTSIDE_TEMPERATURE -> OutsideTemperatureTool.parse(note)?.let { OutsideTemperatureTool.report(it) }
             What.INSIDE_TEMPERATURE -> InsideTemperatureTool.parse(note)?.let { InsideTemperatureTool.report(it) }
             What.AIR_QUALITY -> AirQualityTool.parse(note)?.let { AirQualityTool.report(it) }
+            What.ENERGY -> EnergyReading.report(note)
         }
     }
 }

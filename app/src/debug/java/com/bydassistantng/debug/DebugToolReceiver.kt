@@ -70,6 +70,7 @@ class DebugToolReceiver : BroadcastReceiver() {
                         }
                     }
                     com.bydassistantng.apps.SplitScreenTool.FUNCTION_NAME -> runBlocking { com.bydassistantng.apps.SplitScreenTool.handle(app, call) }
+                    com.bydassistantng.apps.ScreenTool.FUNCTION_NAME -> runBlocking { com.bydassistantng.apps.ScreenTool.handle(app, call) }
                     com.bydassistantng.apps.WebSearchTool.FUNCTION_NAME -> com.bydassistantng.apps.WebSearchTool.handle(app, call)
                     MediaControlTool.FUNCTION_NAME -> runBlocking { MediaControlTool.handle(app, call) }
                     OutsideTemperatureTool.FUNCTION_NAME -> {

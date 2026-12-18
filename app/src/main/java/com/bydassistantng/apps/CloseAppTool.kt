@@ -117,6 +117,7 @@ object CloseAppTool {
         try {
             val wasRunning = adb.shell("pidof ${app.packageName}").output.isNotBlank()
             adb.shell("am force-stop ${app.packageName}")
+            removeTasks(adb, setOf(app.packageName))
             AppLogger.log(TAG, "Closed ${app.label} (${app.packageName}), it ${if (wasRunning) "was" else "was not"} running")
             buildJsonObject {
                 put("status", "ok")
@@ -141,8 +142,11 @@ object CloseAppTool {
             ?: return@withContext error("Closing apps needs the car's ADB debugging, which could not be reached.")
         try {
             val running = adb.shell("ps -A -o NAME").output.lines().map { it.trim().substringBefore(':') }.toSet()
-            val open = closable.filter { it.packageName in running }
+            // Open means running, or still listed in the recent apps (the list the unit's button shows).
+            val listed = recentTasks(adb).map { it.second }.toSet()
+            val open = closable.filter { it.packageName in running || it.packageName in listed }
             open.forEach { adb.shell("am force-stop ${it.packageName}") }
+            removeTasks(adb, open.map { it.packageName }.toSet())
             adb.shell("input keyevent KEYCODE_HOME")
             AppLogger.log(TAG, "Closed all: ${open.joinToString { it.packageName }.ifEmpty { "nothing was open" }}")
             buildJsonObject {
@@ -155,6 +159,20 @@ object CloseAppTool {
         } finally {
             runCatching { adb.close() }
         }
+    }
+
+    /** The recent-apps list as (task id, package), from `dumpsys activity recents` ("#236 A=com.android.everycine.mob"). */
+    private fun recentTasks(adb: dadb.Dadb): List<Pair<String, String>> =
+        Regex("""TaskRecord\{\S+ #(\d+) [AI]=([^/\s]+)""").findAll(adb.shell("dumpsys activity recents").output)
+            .map { it.groupValues[1] to it.groupValues[2] }.toList()
+
+    /**
+     * Takes the apps' tasks off the recent-apps list (IActivityTaskManager.removeTask, transaction 30 on this unit's
+     * Android 10), so "close" leaves nothing behind in that list. ponytail: the code is this framework's; on another
+     * version the call does nothing harmful and the apps are still force-stopped.
+     */
+    private fun removeTasks(adb: dadb.Dadb, packages: Set<String>) {
+        recentTasks(adb).filter { it.second in packages }.forEach { (task, _) -> adb.shell("service call activity_task 30 i32 $task") }
     }
 
     private val ALL_WORDS = setOf("all", "everything", "all apps", "tudo", "todos", "todos os apps")

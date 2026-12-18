@@ -61,6 +61,11 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
                 onSuccess = { VehicleDispatchResult.Success(AirQualityTool.encode(it)) },
                 onFailure = { queryFailure(it) },
             )
+            // The statistics class refuses this process (BYDAUTO_STATISTIC_GET): its states are read from the car's service.
+            VehicleQuery.ENERGY -> nativeOrNull()?.let { service ->
+                runCatching { VehicleDispatchResult.Success(EnergyReading.read { type, id -> NativeAnswer.readValue(service.getInt(type, id)) }) }
+                    .getOrElse { queryFailure(it) }
+            } ?: VehicleDispatchResult.Failure(VehicleDispatchError.HELPER_UNAVAILABLE, "The car's service cannot be reached.")
             VehicleQuery.HEADREST_SOUND -> readHeadrestSound()
             VehicleQuery.DRIVER_PRESENCE -> readDriverPresence()
             // Not the car's own services: Android's location report, which the shell this runs as may read.

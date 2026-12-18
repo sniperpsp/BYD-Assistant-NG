@@ -46,6 +46,7 @@
     <string name="banner_outside_temperature">Membaca suhu luar</string>
     <string name="banner_inside_temperature">Membaca suhu kabin</string>
     <string name="banner_air_quality">Membaca kualitas udara</string>
+    <string name="banner_energy">Membaca baterai</string>
     <string name="banner_volume">Membaca volume</string>
     <string name="banner_passenger_open">Membuka %1$s di layar penumpang</string>
     <string name="banner_passenger_close">Menutup aplikasi di layar penumpang</string>

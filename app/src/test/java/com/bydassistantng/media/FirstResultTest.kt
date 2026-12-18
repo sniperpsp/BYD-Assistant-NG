@@ -27,7 +27,7 @@ class FirstResultTest {
     fun readsTheNodesOfADump() {
         val nodes = ScreenDump.parse(dump(node(sp, "$sp:id/row_root", desc = "a", b = "16,336,2544,464")))
         assertEquals(1, nodes.size)
-        assertEquals(ScreenNode(sp, "$sp:id/row_root", "", "a", true, 16, 336, 2544, 464), nodes.single())
+        assertEquals(ScreenNode(sp, "$sp:id/row_root", "", "a", true, 16, 336, 2544, 464), nodes.single().copy(className = ""))
         assertEquals(1280, nodes.single().centerX)
         assertEquals(400, nodes.single().centerY)
     }
