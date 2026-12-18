@@ -19,6 +19,8 @@ Fork do [BYD Assistant NG](https://github.com/3freet/BYD-Assistant-NG), de [@3fr
 trabalho original é deles, e este fork só existiria com ele. A licença continua GPL-3.0. A branch `pt-br` tem as
 mudanças abaixo, testadas num BYD Dolphin Mini GS (DiLink 3.0, Android 10).
 
+**Para instalar no seu carro:** entregue o [INSTALAR-COM-AGENTE.md](INSTALAR-COM-AGENTE.md) ao seu agente de IA (Claude Code, Codex, Cursor...). O APK base que roda no carro do autor está em [Releases](https://github.com/sniperpsp/BYD-Assistant-NG/releases).
+
 **Idioma**
 - Interface, voz, respostas e instruções do Gemini em português do Brasil.
 
