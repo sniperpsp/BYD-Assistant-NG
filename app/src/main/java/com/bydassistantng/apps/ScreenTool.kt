@@ -76,7 +76,10 @@ object ScreenTool {
 
     /** The elements of the window in front, as the accessibility service sees them (empty when it is not running). */
     private fun windowNodes(): List<ScreenNode> {
-        val root = WheelKeyService.instance?.rootInActiveWindow ?: return emptyList()
+        val service = WheelKeyService.instance ?: return emptyList<ScreenNode>().also { AppLogger.log(TAG, "No accessibility service") }
+        // The app windows on screen (both halves in split screen); the active window alone when the list is not given.
+        val roots = service.windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { it.root }.ifEmpty { listOfNotNull(service.rootInActiveWindow) }
         val out = mutableListOf<ScreenNode>()
         val rect = Rect()
         fun walk(node: AccessibilityNodeInfo, depth: Int) {
@@ -93,7 +96,8 @@ object ScreenTool {
             )
             for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it, depth + 1) }
         }
-        walk(root, 0)
+        roots.forEach { walk(it, 0) }
+        AppLogger.log(TAG, "Read ${roots.size} windows, ${out.size} elements")
         return out
     }
 
