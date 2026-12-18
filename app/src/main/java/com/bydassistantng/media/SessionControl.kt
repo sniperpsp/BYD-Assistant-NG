@@ -145,7 +145,13 @@ object SessionControl {
             "pause" -> t.pause()
             "next" -> t.skipToNext()
             "previous" -> t.skipToPrevious()
-            "stop" -> t.stop()
+            // The car's own radio (com.byd.mediacenter) has no STOP in its actions and ignores it, while PAUSE works:
+            // "turn the radio off" then left it playing. Pause when the session does not offer stop.
+            "stop" -> if (controller.supports(PlaybackState.ACTION_STOP)) t.stop() else {
+                t.pause()
+                AppLogger.log(TAG, "${controller.packageName} has no stop — paused instead")
+                return true
+            }
             else -> return false
         }
         AppLogger.log(TAG, "Sent \"$action\" to ${controller.packageName}'s session")
