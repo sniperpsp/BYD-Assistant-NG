@@ -104,6 +104,39 @@ object SessionControl {
         return listOfNotNull(d.title, d.subtitle).joinToString(" - ")
     }
 
+    /**
+     * Switches shuffle on. YouTube Music offers it as one of its own session buttons, named by its state ("Modo aleatório
+     * desativado" / "Shuffle off"): pressed only when it says off. Otherwise MediaSessionCompat's custom action (the
+     * framework's transport controls have no shuffle).
+     */
+    suspend fun shuffle(controller: MediaController) {
+        fun button() = controller.playbackState?.customActions?.firstOrNull {
+            val name = it.name.toString().lowercase()
+            "aleat" in name || "shuffle" in name
+        }
+        fun isOff(b: android.media.session.PlaybackState.CustomAction) =
+            b.name.toString().lowercase().let { "desativ" in it || it.endsWith(" off") }
+        if (button() != null) {
+            // Just after play starts the queue is still being built and a press is ignored: wait, press, check, once more.
+            repeat(3) {
+                kotlinx.coroutines.delay(2_500)
+                val b = button() ?: return
+                if (!isOff(b)) {
+                    AppLogger.log(TAG, "${controller.packageName} shuffles")
+                    return
+                }
+                controller.transportControls.sendCustomAction(b.action, null)
+                AppLogger.log(TAG, "Pressed \"${b.name}\" on ${controller.packageName}")
+            }
+            return
+        }
+        controller.transportControls.sendCustomAction(
+            "android.support.v4.media.session.action.SET_SHUFFLE_MODE",
+            android.os.Bundle().apply { putInt("android.support.v4.media.session.action.ARGUMENT_SHUFFLE_MODE", 1) },
+        )
+        AppLogger.log(TAG, "Asked ${controller.packageName} to shuffle")
+    }
+
     /** Sends [action] (play, pause, next, previous, stop) to [controller]. */
     fun send(controller: MediaController, action: String): Boolean {
         val t = controller.transportControls

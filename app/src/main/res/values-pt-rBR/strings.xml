@@ -499,4 +499,10 @@
     <string name="log_hide_private">Ocultar informações privadas</string>
     <string name="log_hide_private_on">O que você falou e pediu, lugares, nomes de músicas, chaves, e-mails, telefones e endereços de rede são substituídos aqui, no que você compartilha e no que você salva.</string>
     <string name="log_hide_private_off">O log inteiro é exibido. Ele inclui o que você falou e pediu. Compartilhe só com pessoas de confiança.</string>
+    <string name="wake_on_title">Atender pelo nome %1$s</string>
+    <string name="wake_on_desc">Escuta \"%1$s\" sem internet e começa sem apertar nada. Diga o nome e o pedido juntos, ou só o nome e espere o bipe.</string>
+    <string name="wake_name_title">Nome do assistente</string>
+    <string name="wake_name_desc">Ele atende por \"%1$s\". Os nomes daqui são os que o reconhecedor offline entende melhor; nomes muito curtos ou estrangeiros costumam falhar.</string>
+    <string name="wake_name_custom">Outro nome</string>
+    <string name="wake_name_use">Usar</string>
 </resources>

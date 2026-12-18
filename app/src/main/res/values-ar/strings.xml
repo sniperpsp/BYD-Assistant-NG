@@ -498,4 +498,10 @@
     <string name="log_hide_private">إخفاء المعلومات الخاصة</string>
     <string name="log_hide_private_on">يتم هنا استبدال ما قلته وما طلبته والأماكن وأسماء الأغاني والمفاتيح وعناوين البريد الإلكتروني وأرقام الهاتف وعناوين الشبكة، وكذلك في ما تشاركه وما تحفظه.</string>
     <string name="log_hide_private_off">يُعرض السجل كاملًا، وهو يتضمن ما قلته وما طلبته. شاركه فقط مع من تثق بهم.</string>
+    <string name="wake_on_title">الرد على الاسم %1$s</string>
+    <string name="wake_on_desc">يستمع دون إنترنت إلى \"%1$s\" ويبدأ دون ضغط. قل الاسم والطلب معًا، أو الاسم وحده وانتظر الصفارة.</string>
+    <string name="wake_name_title">اسم المساعد</string>
+    <string name="wake_name_desc">يرد على \"%1$s\". هذه الأسماء هي التي يسمعها المتعرف دون إنترنت أفضل؛ الأسماء القصيرة جدًا أو الأجنبية غالبًا ما تفشل.</string>
+    <string name="wake_name_custom">اسم آخر</string>
+    <string name="wake_name_use">استخدام</string>
 </resources>

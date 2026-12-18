@@ -30,7 +30,14 @@ private const val MAX_TEXT_LENGTH = 200
  * What to play and where, as the model gave it. The [query] is what to search for; for the user's own library
  * it is optional (the name of one playlist, when one was named).
  */
-data class PlayRequest(val app: String, val query: String, val kind: MediaKind, val source: PlaySource = PlaySource.SEARCH) {
+data class PlayRequest(
+    val app: String,
+    val query: String,
+    val kind: MediaKind,
+    val source: PlaySource = PlaySource.SEARCH,
+    /** "Em ordem aleatória": shuffle is switched on once it plays. */
+    val shuffle: Boolean = false,
+) {
     companion object {
         /** Null when there is no app named, or nothing to search for when a search is what was asked. */
         fun from(call: GeminiFunctionCall): PlayRequest? {
@@ -40,7 +47,7 @@ data class PlayRequest(val app: String, val query: String, val kind: MediaKind, 
             val source = PlaySource.from(text("source"))
             if (app.isEmpty()) return null
             if (query.isEmpty() && source == PlaySource.SEARCH) return null
-            return PlayRequest(app, query, MediaKind.from(text("kind")), source)
+            return PlayRequest(app, query, MediaKind.from(text("kind")), source, shuffle = text("shuffle") == "true")
         }
     }
 }
@@ -134,11 +141,16 @@ object PlayMediaTool {
                     description = "What the query names. Use \"any\" when unsure.",
                     enum = MediaKind.entries.map { it.word },
                 ),
+                "shuffle" to GeminiSchema(
+                    type = "BOOLEAN",
+                    description = "True when the user asks for shuffle / random order (\"aleatório\", \"embaralhado\").",
+                ),
                 "source" to GeminiSchema(
                     type = "STRING",
                     description = "Where to play from. \"search\" (default): search for the query. \"favorites\": the " +
                         "user's liked songs (liked videos on YouTube). \"my_playlists\": one of the user's own " +
-                        "playlists. Only Spotify and YouTube support favorites and my_playlists.",
+                        "playlists. Spotify and YouTube support favorites and my_playlists; YouTube Music supports favorites (the " +
+                        "songs with a like).",
                     enum = PlaySource.entries.map { it.word },
                 ),
             ),
@@ -241,10 +253,12 @@ object PlayMediaTool {
         val link = when {
             app.packageName == FirstResult.SPOTIFY -> SpotifyLibrary.linkFor(app.packageName, request.source)
             FirstResult.isYouTube(app.packageName) -> YouTubeLibrary.linkFor(request.source)
+            // "Músicas que gostei" (the songs with a like). Its own playlists page has no rule to pick one yet.
+            FirstResult.isYouTubeMusic(app.packageName) && request.source == PlaySource.FAVORITES -> "https://music.youtube.com/playlist?list=LM"
             else -> null
         } ?: return partial("${app.label} cannot play from the user's own library by voice, only Spotify and YouTube can. Offer to search for something to play instead.")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app.packageName)
-        if (FirstResult.isYouTube(app.packageName)) freshTask(intent) else intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (FirstResult.isYouTube(app.packageName) || FirstResult.isYouTubeMusic(app.packageName)) freshTask(intent) else intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
@@ -255,7 +269,7 @@ object PlayMediaTool {
             return error("Not allowed to start ${app.label}.")
         }
         AppLogger.log(TAG, "Asked ${app.label} to open ${request.source.word}${request.query.takeIf { it.isNotBlank() }?.let { " \"$it\"" }.orEmpty()}")
-        PlaybackFollowUp.schedule(PendingPlayback(app.packageName, app.label, request.query, MediaKind.PLAYLIST, source = request.source))
+        PlaybackFollowUp.schedule(PendingPlayback(app.packageName, app.label, request.query, MediaKind.PLAYLIST, source = request.source, shuffle = request.shuffle))
         val what = when {
             request.source == PlaySource.FAVORITES -> if (FirstResult.isYouTube(app.packageName)) "the user's liked videos" else "the user's liked songs"
             request.query.isNotBlank() -> "the user's playlist \"${request.query}\""

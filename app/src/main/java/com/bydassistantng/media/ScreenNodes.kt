@@ -147,7 +147,8 @@ object FirstResult {
         return mine.isNotEmpty() && mine.none { it.resourceId.endsWith("id/search_content_recyclerview") }
     }
 
-    private val PLAY_BUTTON = Regex("""(?i)^(shuffle )?play( all| playlist| album| artist| podcast| show)?$""")
+    // English, and the Portuguese the car shows ("Reproduzir" on a YouTube Music playlist).
+    private val PLAY_BUTTON = Regex("""(?i)^((shuffle )?play( all| playlist| album| artist| podcast| show)?|reproduzir( tudo)?|tocar( tudo)?|aleat[óo]rio)$""")
 
     /**
      * The green play control of a playlist, album or artist page, found by its accessibility label (those pages

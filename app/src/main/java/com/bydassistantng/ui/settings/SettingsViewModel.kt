@@ -93,6 +93,20 @@ class SettingsViewModel @Inject constructor(
     val bargeInEnabled: StateFlow<Boolean> = preferencesRepository.bargeInEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val wakeWordEnabled: StateFlow<Boolean> = preferencesRepository.wakeWordEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val wakeWordName: StateFlow<String> = preferencesRepository.wakeWordName
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.bydassistantng.service.WakeNames.DEFAULT)
+
+    fun setWakeWordEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setWakeWordEnabled(enabled) }
+    }
+
+    fun setWakeWordName(name: String) {
+        viewModelScope.launch { preferencesRepository.setWakeWordName(name) }
+    }
+
     val voiceSensitivity: StateFlow<Int> = preferencesRepository.voiceSensitivity
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceSensitivity.DEFAULT)
 

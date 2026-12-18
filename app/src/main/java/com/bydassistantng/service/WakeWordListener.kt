@@ -140,16 +140,44 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
     }
 }
 
-/** The assistant's name, as the speech model writes it. */
-object WakeWords {
-    val NAMES = listOf("claudinho")
+/**
+ * The names the assistant answers to. Each preset lists how Vosk's small Portuguese model writes it (tested with three
+ * voices): "Claude" said in Portuguese comes out as "cláudia", so Claudinho answers to its variants. Names the model has
+ * no word for (BYD, Jarvis, Íris, Luna) are left out of the presets: it never writes them. A name typed by the user is
+ * matched as written.
+ */
+object WakeNames {
+    const val DEFAULT = "Claudinho"
+    val PRESETS: Map<String, Set<String>> = linkedMapOf(
+        "Claudinho" to setOf("claudinho", "claudio", "claudia", "claude"),
+        "Bruno" to setOf("bruno"),
+        "Carlos" to setOf("carlos"),
+        "Pedro" to setOf("pedro"),
+        "Lucas" to setOf("lucas"),
+        "Sofia" to setOf("sofia"),
+        "Helena" to setOf("helena"),
+        "Max" to setOf("max"),
+        "Bia" to setOf("bia"),
+    )
 
-    fun contains(text: String): Boolean = text.split(' ').any { it in NAMES }
+    fun variants(name: String): Set<String> =
+        PRESETS.entries.firstOrNull { it.key.equals(name.trim(), ignoreCase = true) }?.value
+            ?: name.split(' ').map { WakeWords.plain(it) }.filter { it.isNotEmpty() }.toSet()
+}
+
+/** Finds the assistant's name in what the speech model wrote; accents are ignored ("cláudio" is "claudio"). */
+object WakeWords {
+    @Volatile var names: Set<String> = WakeNames.variants(WakeNames.DEFAULT)
+
+    fun plain(word: String): String =
+        java.text.Normalizer.normalize(word.lowercase().trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    fun contains(text: String): Boolean = text.split(' ').any { plain(it) in names }
 
     /** The words after the last time the name was said ("claudinho abre o youtube" -> "abre o youtube"). */
     fun after(text: String): String {
         val words = text.split(' ').filter { it.isNotBlank() }
-        val index = words.indexOfLast { it in NAMES }
+        val index = words.indexOfLast { plain(it) in names }
         return if (index < 0) "" else words.drop(index + 1).joinToString(" ")
     }
 }

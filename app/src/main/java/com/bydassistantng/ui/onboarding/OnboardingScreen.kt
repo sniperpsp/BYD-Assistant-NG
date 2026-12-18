@@ -69,6 +69,7 @@ import com.bydassistantng.ui.rememberWheelServiceSetup
 import com.bydassistantng.ui.settings.AttentionColor
 import com.bydassistantng.ui.settings.ChipKind
 import com.bydassistantng.ui.settings.SettingButton
+import com.bydassistantng.ui.settings.WakeNameSetting
 import com.bydassistantng.ui.settings.SettingRow
 import com.bydassistantng.ui.settings.SettingsSection
 import com.bydassistantng.ui.settings.StatusChip
@@ -92,6 +93,7 @@ private val SPLIT_FROM = 840.dp
 fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val language by viewModel.language.collectAsState()
+    val wakeName by viewModel.wakeWordName.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     var apiKey by remember { mutableStateOf("") }
@@ -235,6 +237,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                                     }
                                 }
                                 row { Box(modifier = Modifier.padding(20.dp)) { AssistantLanguageSelector(selected = language, onSelect = { viewModel.setLanguage(it) }) } }
+                                row { WakeNameSetting(selected = wakeName, onSelect = { viewModel.setWakeWordName(it) }) }
                             }
                         }
                         SetupStep.MICROPHONE -> {

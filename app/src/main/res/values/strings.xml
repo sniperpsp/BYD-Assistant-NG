@@ -499,4 +499,10 @@
     <string name="log_hide_private">Hide private info</string>
     <string name="log_hide_private_on">What you said and asked for, places, song names, keys, e-mail addresses, phone numbers and network addresses are replaced here, in what you share and in what you save.</string>
     <string name="log_hide_private_off">The whole log is shown. It includes what you said and asked for. Share it only with people you trust.</string>
+    <string name="wake_on_title">Answer to the name %1$s</string>
+    <string name="wake_on_desc">Listens offline for \"%1$s\" and starts with no press. Say the name and the request together, or the name alone and wait for the beep.</string>
+    <string name="wake_name_title">Assistant\'s name</string>
+    <string name="wake_name_desc">It answers to \"%1$s\". The names here are the ones the offline recognizer hears best; very short or foreign names often fail.</string>
+    <string name="wake_name_custom">Other name</string>
+    <string name="wake_name_use">Use</string>
 </resources>

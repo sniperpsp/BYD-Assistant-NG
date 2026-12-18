@@ -502,4 +502,10 @@
     <string name="log_hide_private">Sembunyikan info pribadi</string>
     <string name="log_hide_private_on">Apa yang Anda ucapkan dan minta, tempat, judul lagu, kunci, alamat e-mail, nomor telepon, dan alamat jaringan disamarkan di sini, serta pada log yang Anda bagikan dan simpan.</string>
     <string name="log_hide_private_off">Seluruh log ditampilkan. Termasuk apa yang Anda ucapkan dan minta. Bagikan hanya kepada orang yang Anda percayai.</string>
+    <string name="wake_on_title">Menjawab nama %1$s</string>
+    <string name="wake_on_desc">Mendengarkan \"%1$s\" secara offline dan mulai tanpa menekan. Ucapkan nama dan permintaan sekaligus, atau nama saja lalu tunggu bunyi bip.</string>
+    <string name="wake_name_title">Nama asisten</string>
+    <string name="wake_name_desc">Menjawab \"%1$s\". Nama di sini paling mudah didengar pengenal offline; nama yang sangat pendek atau asing sering gagal.</string>
+    <string name="wake_name_custom">Nama lain</string>
+    <string name="wake_name_use">Pakai</string>
 </resources>

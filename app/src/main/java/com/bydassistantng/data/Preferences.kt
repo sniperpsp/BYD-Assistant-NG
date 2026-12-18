@@ -60,6 +60,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val TRIGGER_KEY_CODE = intPreferencesKey("trigger_key_code")
         val BARGE_IN_ENABLED = booleanPreferencesKey("barge_in_enabled")
         val WAKE_WORD_ENABLED = booleanPreferencesKey("wake_word_enabled")
+        val WAKE_WORD_NAME = stringPreferencesKey("wake_word_name")
         val ARABIC_DIALECT = stringPreferencesKey("arabic_dialect")
         val ASSISTANT_VOICE = stringPreferencesKey("assistant_voice")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey("web_search_enabled")
@@ -225,6 +226,13 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     val bargeInEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.BARGE_IN_ENABLED] ?: false }
     /** Listening, offline, for the assistant's name ("Claudinho") to start a conversation without a press. On by default. */
     val wakeWordEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.WAKE_WORD_ENABLED] ?: true }
+
+    /** The name the assistant answers to (see [com.bydassistantng.service.WakeNames]). */
+    val wakeWordName: Flow<String> = dataStore.data.map { it[Keys.WAKE_WORD_NAME] ?: com.bydassistantng.service.WakeNames.DEFAULT }
+
+    suspend fun setWakeWordName(name: String) {
+        dataStore.edit { it[Keys.WAKE_WORD_NAME] = name.trim().take(30) }
+    }
 
     suspend fun setWakeWordEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.WAKE_WORD_ENABLED] = enabled }

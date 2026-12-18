@@ -5,6 +5,7 @@ import com.bydassistantng.R
 import com.bydassistantng.apps.AppLauncherTool
 import com.bydassistantng.apps.CloseAppTool
 import com.bydassistantng.apps.WebSearchTool
+import com.bydassistantng.apps.SplitScreenTool
 import com.bydassistantng.vehicle.ScreenRotation
 import com.bydassistantng.audio.PlaySoundOutsideTool
 import com.bydassistantng.audio.SoundEffect
@@ -89,6 +90,7 @@ fun assistantTools(
         add(AppLauncherTool.declaration)
         add(CloseAppTool.declaration)
         add(WebSearchTool.declaration)
+        add(SplitScreenTool.declaration)
         add(MediaControlTool.declaration)
         add(PlayMediaTool.declaration)
         add(VolumeTool.declaration)
@@ -167,6 +169,9 @@ object VehicleFunctionDispatcher {
                 context, functionCall, onDispatching,
                 closedElsewhere = { pkg -> ClusterScreenTool.closeIfOnCluster(reflectionController, pkg, cluster) },
             )
+        }
+        if (functionCall.name == SplitScreenTool.FUNCTION_NAME) {
+            return SplitScreenTool.handle(context, functionCall)
         }
         if (functionCall.name == WebSearchTool.FUNCTION_NAME) {
             return WebSearchTool.handle(context, functionCall)

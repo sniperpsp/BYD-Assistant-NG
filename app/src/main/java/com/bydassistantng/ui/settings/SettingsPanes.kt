@@ -267,7 +267,21 @@ internal fun ConversationPane(viewModel: SettingsViewModel) {
     val levelGate by viewModel.levelGateEnabled.collectAsState()
     val musicHint by viewModel.musicHintEnabled.collectAsState()
 
+    val wakeOn by viewModel.wakeWordEnabled.collectAsState()
+    val wakeName by viewModel.wakeWordName.collectAsState()
+
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        SettingsSection("") {
+            row {
+                SwitchSetting(
+                    title = stringResource(R.string.wake_on_title, wakeName),
+                    subtitle = stringResource(R.string.wake_on_desc, wakeName),
+                    checked = wakeOn,
+                    onCheckedChange = { viewModel.setWakeWordEnabled(it) },
+                )
+            }
+            if (wakeOn) row { WakeNameSetting(selected = wakeName, onSelect = { viewModel.setWakeWordName(it) }) }
+        }
         SettingsSection("") {
             row {
                 SwitchSetting(

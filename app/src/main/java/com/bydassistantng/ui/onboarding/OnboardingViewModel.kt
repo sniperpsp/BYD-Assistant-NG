@@ -13,7 +13,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -34,6 +36,13 @@ class OnboardingViewModel @Inject constructor(
 
     private val _language = MutableStateFlow(AssistantLanguage.AUTO)
     val language: StateFlow<AssistantLanguage> = _language.asStateFlow()
+
+    val wakeWordName: StateFlow<String> = preferencesRepository.wakeWordName
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.bydassistantng.service.WakeNames.DEFAULT)
+
+    fun setWakeWordName(name: String) {
+        viewModelScope.launch { preferencesRepository.setWakeWordName(name) }
+    }
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()

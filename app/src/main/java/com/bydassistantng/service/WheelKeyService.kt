@@ -428,6 +428,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
      */
     private fun watchWakeWord() {
         scope.launch { preferencesRepository.wakeWordEnabled.collect { wakeWordOn = it } }
+        scope.launch { preferencesRepository.wakeWordName.collect { WakeWords.names = WakeNames.variants(it) } }
         scope.launch(Dispatchers.Default) {
             while (isActive) {
                 val listen = wakeWordOn && !busy && hasMicPermission() && wakeWord.micFree() &&

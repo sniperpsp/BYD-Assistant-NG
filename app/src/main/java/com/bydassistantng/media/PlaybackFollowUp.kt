@@ -23,6 +23,7 @@ data class PendingPlayback(
     val pressPlayOnPage: Boolean = false,
     /** Anything but a search means the app's library page is open: favorites, or one of the playlists. */
     val source: PlaySource = PlaySource.SEARCH,
+    val shuffle: Boolean = false,
 )
 
 /**
@@ -75,6 +76,7 @@ object PlaybackFollowUp {
             running = scope.launch {
                 val outcome = press(UiPlayStarter(appContext), request)
                 AppLogger.log(TAG, "${request.appLabel} ${request.source.word} \"${request.query}\" -> $outcome")
+
                 if (outcome !is StartOutcome.Playing && outcome !is StartOutcome.Pressed && outcome !is StartOutcome.PageOpened) onNotStarted?.invoke()
             }
         }
@@ -86,7 +88,13 @@ object PlaybackFollowUp {
         return press(UiPlayStarter(context.applicationContext), request)
     }
 
-    private suspend fun press(starter: UiPlayStarter, request: PendingPlayback): StartOutcome = when {
+    private suspend fun press(starter: UiPlayStarter, request: PendingPlayback): StartOutcome = pressOnly(starter, request).also { outcome ->
+        if (request.shuffle && (outcome is StartOutcome.Playing || outcome is StartOutcome.Pressed)) {
+            SessionControl.target(starter.context, request.packageName)?.let { SessionControl.shuffle(it) }
+        }
+    }
+
+    private suspend fun pressOnly(starter: UiPlayStarter, request: PendingPlayback): StartOutcome = when {
         request.source == PlaySource.FAVORITES -> starter.pressPlayOnPage(request.packageName)
         request.source == PlaySource.MY_PLAYLISTS -> starter.playFromPlaylists(request.packageName, request.query)
         request.pressPlayOnPage -> starter.pressPlayOnPage(request.packageName)

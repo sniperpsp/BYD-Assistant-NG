@@ -109,7 +109,7 @@ data class SessionState(val state: Int?, val position: Long?, val title: String?
  * conversation is going. The system's UI automation (used for YouTube) switches the accessibility services off while
  * it looks, and needs the screen to go idle, so that kind runs only after the conversation; see [PlaybackFollowUp].
  */
-class UiPlayStarter(private val context: Context) {
+class UiPlayStarter(val context: Context) {
 
     /** [query] is what the results are for: an app that shows an older page must not have its first result pressed. */
     suspend fun startFirstResult(packageName: String, kind: MediaKind, query: String = ""): StartOutcome = withContext(Dispatchers.IO) {
@@ -254,6 +254,13 @@ class UiPlayStarter(private val context: Context) {
             val xml = dumpScreen(adb)
             button = if (xml.contains("<hierarchy")) FirstResult.playButtonOnPage(ScreenDump.parse(xml), packageName) else null
             if (button != null) break
+            // YouTube Music's playlist page keeps its play button below the cover until the header is scrolled up.
+            if (FirstResult.isYouTubeMusic(packageName)) {
+                val size = Regex("""cur=(\d+)x(\d+)""").find(adb.shell("dumpsys window displays").output)
+                val w = size?.groupValues?.get(1)?.toIntOrNull() ?: 1280
+                val h = size?.groupValues?.get(2)?.toIntOrNull() ?: 720
+                adb.shell("input swipe ${w / 5} ${h * 6 / 10} ${w / 5} ${h * 3 / 10} 400")
+            }
             delay(PAGE_LOAD_DELAY_MS)
         }
         val target = button ?: run {
