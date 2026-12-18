@@ -169,7 +169,7 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
 object WakeNames {
     const val DEFAULT = "Claudinho"
     val PRESETS: Map<String, Set<String>> = linkedMapOf(
-        "Claudinho" to setOf("claudinho", "claudio", "claudia", "claude"),
+        "Claudinho" to setOf("claudinho", "claudio", "claudia", "claude", "claudinha", "fraldinha"),
         "Bruno" to setOf("bruno"),
         "Carlos" to setOf("carlos"),
         "Pedro" to setOf("pedro"),
