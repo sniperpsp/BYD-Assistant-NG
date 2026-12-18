@@ -60,8 +60,9 @@ class WakeWordListener(private val context: Context, private val onWake: (comman
             return
         }
         val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        // The source the conversation already uses successfully on this head unit.
-        val record = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+        // VOICE_RECOGNITION, not VOICE_COMMUNICATION: held all the time, the call source put the unit's audio on its call
+        // path and the speakers hissed.
+        val record = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, SAMPLE_RATE))
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             AppLogger.log(TAG, "Microphone not available for the name")

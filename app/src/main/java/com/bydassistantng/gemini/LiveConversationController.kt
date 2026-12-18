@@ -1512,12 +1512,13 @@ class LiveConversationController @Inject constructor(
                 if (ReplyLanguage.matches(languageForSession, transcript.toString()) == false) {
                     AppLogger.log(TAG, "The reply was not in the language that is set ($languageForSession)")
                 }
-                if (openingTurn) {
-                    openingTurn = false
-                    val asks = OpeningReply.asksSomething(transcript.toString())
-                    AppLogger.log(TAG, if (asks) "The opening asks something — listening for the answer" else "The opening asks nothing — the conversation ends after it")
-                    if (!asks) endAfterReply = true
-                }
+                // One request per call: once the assistant has answered, the conversation ends and only the name or the
+                // button opens the next one, so talk in the car is not taken for requests. A reply that asks something
+                // ("Como posso ajudar?", "Qual navegador?") keeps listening for the answer.
+                openingTurn = false
+                val asks = OpeningReply.asksSomething(transcript.toString())
+                AppLogger.log(TAG, if (asks) "The reply asks something — listening for the answer" else "The reply asks nothing — the conversation ends after it")
+                if (!asks) endAfterReply = true
                 recordExchange()
                 turnCompleted = true
                 listenCapJob?.cancel()

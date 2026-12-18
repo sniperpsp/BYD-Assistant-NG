@@ -39,7 +39,8 @@ object CloseAppTool {
             "apps: not for the car's windows, doors, sunroof or boot, and not for taking an app off the instrument " +
             "cluster (use cluster_screen for that). If the app is not found, the result lists the installed apps: " +
             "pick the closest and call this again. To close every open app at once (\"close everything\", \"close all " +
-            "the apps\"), pass name \"all\".",
+            "the apps\"), pass name \"all\" — only when the user clearly asks to close everything. \"Para\", \"pode " +
+            "parar\" or \"stop\" alone never closes apps: that is pausing the music (media_control) or ending the conversation.",
         parameters = GeminiSchema(
             type = "OBJECT",
             properties = mapOf(

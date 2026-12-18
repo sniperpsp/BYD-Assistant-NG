@@ -26,8 +26,8 @@ object WebSearchTool {
     val declaration = GeminiFunctionDeclaration(
         name = FUNCTION_NAME,
         description = "Open the car's web browser on a Google search, or on a website. Use for \"search Google for X\", " +
-            "\"pesquisa na internet X\", \"open the browser and look up X\", \"abre o site X\". Not for videos (use " +
-            "play_media with YouTube) nor for places to drive to (use navigate_to). The results are shown on the screen; " +
+            "\"pesquisa na internet X\", \"open the browser and look up X\", \"abre o site X\". For a site inside the browser (\"abre o YouTube no navegador\") " +
+            "give its address, like \"youtube.com\". Not for playing videos in the YouTube app (use play_media) nor for places to drive to (use navigate_to). The results are shown on the screen; " +
             "say in one short sentence that the search is open.",
         parameters = GeminiSchema(
             type = "OBJECT",
@@ -46,6 +46,12 @@ object WebSearchTool {
         else -> "https://www.google.com/search?q=" + Uri.encode(query)
     }
 
+    private val BROWSERS = listOf("com.brave.browser", "com.android.chrome", "org.mozilla.firefox", "com.microsoft.emmx")
+
+    private fun browser(context: Context): String? = BROWSERS.firstOrNull {
+        runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess
+    }
+
     fun handle(context: Context, call: GeminiFunctionCall): JsonObject {
         val query = (call.args["query"] as? JsonPrimitive)?.content?.trim().orEmpty().take(MAX_QUERY_LENGTH)
         if (query.isEmpty()) return buildJsonObject {
@@ -53,6 +59,8 @@ object WebSearchTool {
             put("error", "Nothing to search for was given")
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(urlFor(query))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // With more than one app taking web links the unit asks which one; the browser is opened directly instead.
+        browser(context)?.let { intent.setPackage(it) }
         return try {
             context.startActivity(intent)
             AppLogger.log(TAG, "Opened the browser for \"$query\"")
