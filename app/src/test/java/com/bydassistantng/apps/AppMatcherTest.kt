@@ -80,4 +80,17 @@ class AppMatcherTest {
         assertEquals(AppMatch.None, AppMatcher.find("   ", apps))
         assertEquals(AppMatch.None, AppMatcher.find("open the app", apps)) // only filler words
     }
+
+    @Test
+    fun `YouTube Music finds YT Music ReVanced, not YouTube ReVanced`() {
+        val revanced = listOf(
+            InstalledApp("YouTube ReVanced", "app.revanced.android.youtube"),
+            InstalledApp("YT Music ReVanced", "app.revanced.android.apps.youtube.music"),
+        )
+        for (said in listOf("YouTube Music ReVanced", "YouTube Music", "YT Music")) {
+            val match = AppMatcher.find(said, revanced)
+            org.junit.Assert.assertEquals(said, "app.revanced.android.apps.youtube.music", (match as AppMatch.One).app.packageName)
+        }
+        org.junit.Assert.assertEquals("app.revanced.android.youtube", (AppMatcher.find("YouTube", revanced) as AppMatch.One).app.packageName)
+    }
 }

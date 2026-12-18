@@ -38,7 +38,11 @@ object AppMatcher {
         "aplikasi", "buka", "bukakan", "jalankan", "nyalakan", "tolong",
     )
 
-    private fun words(normalized: String): List<String> = normalized.split(' ').filter { it.isNotEmpty() && it !in FILLER }
+    // "YT Music" is said "YouTube Music": without this, "YouTube Music ReVanced" matched "YouTube ReVanced" better.
+    private val SAME_WORD = mapOf("yt" to "youtube")
+
+    private fun words(normalized: String): List<String> =
+        normalized.split(' ').filter { it.isNotEmpty() && it !in FILLER }.map { SAME_WORD[it] ?: it }
 
     fun find(query: String, apps: List<InstalledApp>): AppMatch {
         val q = normalize(query)
@@ -52,7 +56,8 @@ object AppMatcher {
             val labelCore = labelWords.joinToString(" ")
             val score = when {
                 label == q || labelCore == core -> 100
-                labelCore.startsWith(core) && core.length >= 3 -> 80
+                // The label with fewer extra words wins a tie ("YouTube" -> "YouTube ReVanced" over "YT Music ReVanced").
+                labelCore.startsWith(core) && core.length >= 3 -> 80 - minOf(9, labelWords.size - queryWords.size)
                 labelWords.containsAll(queryWords) -> 70
                 queryWords.containsAll(labelWords) && labelWords.isNotEmpty() -> 60
                 else -> {
